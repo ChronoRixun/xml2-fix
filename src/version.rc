@@ -21,6 +21,7 @@ BEGIN
             VALUE "OriginalFilename", "dinput.dll"
             VALUE "ProductName", "XML2 Fix"
             VALUE "ProductVersion", FIX_VERSION
+            VALUE "Xml2FixReleaseVersion", FIX_RELEASE_VERSION
         END
     END
     BLOCK "VarFileInfo"

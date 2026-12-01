@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(xml2_fix VERSION 1.12.0 LANGUAGES CXX RC)
 
+set(XML2_FIX_RELEASE_VERSION "${PROJECT_VERSION}-beta.3")
+
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 	message(FATAL_ERROR "Build with MSVC for Win32 (cmake -A Win32) - X-Men Legends II is a 32-bit game.")
 endif()
@@ -240,6 +242,7 @@ add_library(xml2_fix SHARED
 	src/version.rc)
 target_compile_definitions(xml2_fix PRIVATE FIX_LOG_FILE=L"xml2-fix.log"
 	FIX_VERSION="${PROJECT_VERSION}"
+	FIX_RELEASE_VERSION="${XML2_FIX_RELEASE_VERSION}"
 	FIX_VERSION_MAJOR=${PROJECT_VERSION_MAJOR} FIX_VERSION_MINOR=${PROJECT_VERSION_MINOR} FIX_VERSION_PATCH=${PROJECT_VERSION_PATCH}
 	FIX_VERSION_NUMBERS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0)
 target_link_libraries(xml2_fix PRIVATE lcsave dxguid ws2_32 winmm iphlpapi) # winmm: timeBeginPeriod for the frame limiter's fallback timer; iphlpapi: GetBestRoute2 for [Online] LocalIP

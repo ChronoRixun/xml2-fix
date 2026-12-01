@@ -61,6 +61,7 @@
 #include "objective_text.hpp"
 #include "discord_presence.hpp"
 #include "display.hpp"
+#include "hud_mouse_buttons_patch.hpp"
 #include "remastered_ui.hpp"
 #include "no_activate.hpp"
 #include "forced_teams.hpp"
@@ -260,9 +261,32 @@ namespace
 		return ini::text(L"Online", key).value_or("");
 	}
 
+	void install_hud_mouse_buttons(HMODULE game)
+	{
+		const auto setting = ini::text(L"Display", L"HideHudMouseButtons");
+		const auto base = reinterpret_cast<std::uintptr_t>(game);
+		if (setting == "1" && base != hud_mouse_buttons::retail_base)
+		{
+			logger::write("HUD mouse buttons: skipped (unsupported image base)");
+			return;
+		}
+
+		using hud_mouse_buttons::status;
+		const auto patch = hud_mouse_buttons::apply(static_cast<patch_transaction::address>(base), setting);
+		if (patch.state == status::installed)
+			logger::write("HUD mouse buttons: installed (both draws and both mouse targets hidden)");
+		else if (patch.state == status::unsafe)
+		{
+			logger::write("HUD mouse buttons: %s; refusing startup", patch.reason.c_str());
+			TerminateProcess(GetCurrentProcess(), 1);
+		}
+		else if (patch.state != status::disabled)
+			logger::write("HUD mouse buttons: skipped (%s)", patch.reason.c_str());
+	}
+
 	void install()
 	{
-		logger::write("XML2 Fix " FIX_VERSION);
+		logger::write("XML2 Fix " FIX_RELEASE_VERSION);
 		gamepad_fix::use_profile(pad_profile::logitech_dual_action);
 		// A valid value reads the same with either fallback; an absent, empty or invalid one does not.
 		const bool scan_value = ini::flag(L"Input", L"CacheDeviceScan", true);
@@ -738,6 +762,7 @@ namespace
 		pool_counters::install(game); // D0 has no image writes; D1 is explicit [Test] only
 		test_mode::install(game);
 		test_input::install(); // first: its screenshots need the display fix's device hook
+		install_hud_mouse_buttons(game);
 		display::install(game);
         remastered_ui::install(game);
 		// [Game] WindowTitle: after the display fix, whose CreateWindowExA hook (borderless / windowed) it then

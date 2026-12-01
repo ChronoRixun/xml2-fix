@@ -58,6 +58,8 @@ DISPLAY (optional)
     FrameRate=refresh       (fps, "refresh" = your desktop's rate, or 0 = unlimited; leave out for
                              the game's own 60 fps cap; menus stay at 60)
     VSync=0                 (1 or 0; leave out for the engine's own setting)
+    HideHudMouseButtons=0   (1 hides the PDA and X-Men mouse shortcuts; restart the game.
+                            Esc/F1 or Start/Back still open those menus.)
     ResolutionList=all      (up to 64 sizes in Options > Video, in every mode; game = at most the
                              game's own 20; leave out for the game's own list)
   In a window VSync=1 paces frames at your desktop's refresh rate (Direct3D 8 has no usable vsync

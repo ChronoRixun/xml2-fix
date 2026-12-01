@@ -1,4 +1,4 @@
-> **Unreleased Remastered preview: 1.12.0-beta.2** (includes the 1.11.2 internet fix; everyone must update). Optional MSAA, selective world filtering and centered Beenox panels; off by default. See [preview settings](docs/remastered.md). Remastered is visual only: the preview keeps the 1.11.2 gameplay agreement and Legends Classic content identity, so it can play online with stable 1.11.2. The stable line is below.
+> **Remastered preview: 1.12.0-beta.3.** Adds an option to hide the two HUD mouse shortcuts. Optional MSAA, selective world filtering and centered Beenox panels are also available. See [preview settings](docs/remastered.md). The preview uses the same gameplay agreement and Legends Classic content as stable 1.11.2, so those versions can play online together. The stable line is below.
 
 > **Prepared stable update: XML2 Fix 1.11.1**, paired with Legends Classic 0.6.1. Update Fix first, then LC and Rebuild. Skirmish is experimental; separate-PC acceptance is required before publication. Back up saves.
 
@@ -199,9 +199,15 @@ Topmost=0            ; borderless/windowed: 1 keeps the game above other windows
 RunInBackground=1    ; borderless/windowed: 0 pauses the game when another window has the focus, like the stock game
 FrameRate=refresh    ; a number of fps, refresh (your desktop's rate) or 0 (unlimited); leave out for the game's own 60 fps cap
 VSync=0              ; 1 or 0; leave out for the engine's own setting
+HideHudMouseButtons=0 ; 1 hides the PDA and X-Men mouse shortcuts after a restart
 InGameOptions=1      ; 0 hides the rows in Advanced Options
 ResolutionList=all   ; all: up to 64 entries in Options → Video, in every mode; game: the game's own 20; leave out for the game's own list
 ```
+
+**HUD mouse buttons.** Set `HideHudMouseButtons=1` to hide the PDA and X-Men buttons at the top of the
+screen and disable their mouse shortcuts in X-Men Legends II and Legends Classic. Esc/F1 or Start/Back
+still open those menus. Restart the game after changing the setting. Omit the key or set it to `0` to
+show the buttons. This option works with Remastered on or off and each online player can choose it independently.
 
 - **borderless**: a window without borders covering the screen, at your desktop's resolution and refresh rate. Your monitor's mode never changes, alt-tab is instant and the game keeps running behind other windows.
 - **windowed**: a normal, centred window with a caption, the size of the resolution the game is set to (or `Width` x `Height`).
@@ -628,6 +634,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 | `RunInBackground` | `1` | borderless/windowed: `0` pauses the game while another window has the focus, like the stock game |
 | `FrameRate` | *(the game's own 60 fps cap)* | `10` to `1000` fps, `refresh` (your desktop's rate) or `0` (unlimited); menus stay at 60 |
 | `VSync` | *(the engine's own: off)* | `1` or `0`; in a window, `1` paces frames at the desktop's refresh rate |
+| `HideHudMouseButtons` | `0` | `1` hides the PDA and X-Men mouse shortcuts after restarting. Esc/F1 and Start/Back still work. |
 | `ResolutionList` | *(the game's own list)* | `all`: up to 64 sizes in *Options → Video*, in every mode; `game`: the game's 20, never overflowing |
 | `InGameOptions` | `1` | `0` hides the four rows in *Options → Controls → Advanced* |
 

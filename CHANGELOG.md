@@ -1,3 +1,9 @@
+## 1.12.0-beta.3 - 2026-11-28
+
+- Added `[Display] HideHudMouseButtons=1` in XML2 and Legends Classic. It hides the PDA and X-Men
+  buttons and disables their mouse shortcuts after a restart. Esc/F1 or Start/Back still open both
+  menus. The option is off by default, and each online player can choose it independently. Requested in [#37](https://github.com/ChronoRixun/xml2-fix/issues/37).
+
 ## 1.12.0-beta.2 - 2026-11-21 (Remastered preview + the 1.11.2 internet fix)
 
 - **Online play across the internet works.** At the Multiplayer Beta Weekend no two players in

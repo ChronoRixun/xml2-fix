@@ -1,4 +1,4 @@
-Remastered rendering preview (XML2 Fix 1.12.0-beta.1)
+Remastered rendering preview (XML2 Fix 1.12.0 beta)
 ==========================
 
 Private settings take effect on process restart:
@@ -21,6 +21,10 @@ Enabled, CenteredHud and AnisotropyOnPointArt accept exact 0/1. Anisotropy accep
 component and log the key. Missing Enabled disables the profile. Missing AF,
 POINT-art and CenteredHud settings are OFF. Zero MSAA means saved native FSAA.
 No profile setting writes the INI or registry.
+
+`[Display] HideHudMouseButtons=1` is available from 1.12.0-beta.3. It hides the PDA and
+X-Men buttons and disables their mouse targets after a restart. It works with any Remastered
+setting, or with the profile disabled.
 
 Beenox Advanced Options
 -----------------------
