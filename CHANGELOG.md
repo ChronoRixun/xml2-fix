@@ -1,3 +1,9 @@
+## 1.12.0-beta.4 - 2026-12-06
+
+- Fixed Xbox-style face-button prompts on game executables with a single import table. The Fix can now hook the game's own DirectInput 8 on these executables. Thanks to trailrig for tracing the problem in [issue #8](https://github.com/ChronoRixun/xml2-fix/issues/8).
+- The active controller's Accept and Back buttons now work in **Options → Controls → Advanced**. The prompts still follow the controller.
+- Advanced Options warns that **Unlimited** frame rate can change some motion. Trailrig reported slower flight descent with Phoenix.
+
 ## 1.12.0-beta.3 - 2026-11-28
 
 - Added `[Display] HideHudMouseButtons=1` in XML2 and Legends Classic. It hides the PDA and X-Men

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(xml2_fix VERSION 1.12.0 LANGUAGES CXX RC)
 
-set(XML2_FIX_RELEASE_VERSION "${PROJECT_VERSION}-beta.3")
+set(XML2_FIX_RELEASE_VERSION "${PROJECT_VERSION}-beta.4")
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 	message(FATAL_ERROR "Build with MSVC for Win32 (cmake -A Win32) - X-Men Legends II is a 32-bit game.")
@@ -584,6 +584,12 @@ target_link_libraries(xml2_dinput_heap_slack_test PRIVATE dxguid)
 # Alchemy plugin enumeration of the drive root: the rule, and the guard hooked into this test's own FindFirstFileA import.
 add_executable(xml2_plugin_scan_test test/plugin_scan_test.cpp src/plugin_scan.cpp src/iat_hook.cpp)
 target_include_directories(xml2_plugin_scan_test PRIVATE src)
+
+add_executable(xml2_iat_hook_test test/iat_hook_test.cpp src/iat_hook.cpp)
+target_include_directories(xml2_iat_hook_test PRIVATE src)
+
+add_executable(xml2_options_pad_test test/options_pad_test.cpp)
+target_include_directories(xml2_options_pad_test PRIVATE src)
 
 add_executable(xml2_stun_rule_test test/stun_rule_test.cpp "${CMAKE_CURRENT_BINARY_DIR}/image_fixture.asm" src/stun_rule.cpp)
 add_executable(xml2_control_life_test test/control_life_test.cpp "${CMAKE_CURRENT_BINARY_DIR}/image_fixture.asm" src/control_life.cpp)

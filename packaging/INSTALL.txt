@@ -65,6 +65,7 @@ DISPLAY (optional)
   In a window VSync=1 paces frames at your desktop's refresh rate (Direct3D 8 has no usable vsync
   there); it never goes above FrameRate.
   Unlimited can change motion the game updates once per frame, such as Phoenix's flight descent.
+  In Advanced Options, the active controller's Accept and Back buttons work like Enter and Esc.
 
 MODS
   Put each mod in its own folder under "mods" next to the game, laid out like the game folder; the
@@ -83,6 +84,7 @@ TROUBLESHOOTING
   open an issue on GitHub and attach that file. The log can hold this PC's name, its local
   network addresses and folder paths: look it over before posting it publicly.
   [Debug] LogNetwork=1 logs the game's online traffic; LogFiles=1 every file the game opens.
+  HookSingleThunkImports=0 restores the old name-table-only import lookup after a restart.
 
 MIT License - see LICENSE. Unofficial fan fix, not affiliated with or endorsed by Activision,
 Marvel, Disney, Raven Software, Beenox, Microsoft, Logitech, Discord or OpenSpy. Contains no game

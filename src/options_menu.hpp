@@ -34,6 +34,10 @@
 
 namespace options_menu
 {
+	// Bridges the active pad's Accept and Back inside the retail panel's input handler.
+	// Independent of the new rows and of the prompt display mode.
+	void install_pad_bridge(HMODULE game);
+
 	// Checks the game's code and, when it is the retail build, patches the four call sites. Run
 	// after display::install has read [Display]; needs the display fix's device hooks for the live
 	// frame-rate changes (display.hpp: set_frame_rate and friends).

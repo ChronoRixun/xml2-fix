@@ -4,6 +4,7 @@
 #include "log.hpp"
 #include "centered_ui_trace.hpp"
 #include "options_menu_rules.hpp"
+#include "options_pad_rules.hpp"
 
 #include <Windows.h>
 
@@ -93,6 +94,44 @@ namespace options_menu
 		void set_rect(void* item, const int x, const int y, const int w, const int h)
 		{
 			game_function<set_rect_t>(game::set_rect)(item, nullptr, x, y, w, h);
+		}
+
+		// CMenuSebas's input method tail-jumps here after its native input gate.
+		constexpr DWORD input_jump = 0x1d1ea8, panel_input = 0x219070;
+		constexpr DWORD pad_value = 0x227650, capturing_key = 0x225800;
+		constexpr std::array<DWORD, 4> popup_pointers{0x66ad40, 0x66ad44, 0x66ad3c, 0x66ad38};
+		options_pad_rules::bridge pad_keys;
+
+		void __cdecl dispatch_panel_input()
+		{
+			using namespace options_pad_rules;
+			using namespace pad_prompts_rules;
+			void* panel = current_panel();
+			auto* input = *game_function<std::uint8_t**>(input_pointer - image_base);
+			const std::uint8_t* map = nullptr;
+			if (panel && input)
+			{
+				const bool popup = std::ranges::any_of(popup_pointers, [](DWORD rva) { return *game_function<void**>(rva) != nullptr; });
+				void* capture = find_item(panel, capture_item_id);
+				const bool rebinding = capture && game_function<int(__fastcall*)(void*, void*)>(capturing_key)(capture, nullptr);
+				if (!rebinding && (popup || field<int>(panel, panel_result) == 0))
+				{
+					const auto* configuration = field<const std::uint8_t*>(input, active_configuration);
+					if (configuration) map = configuration + map_in_configuration;
+				}
+			}
+			const bool injected = pad_keys.dispatch(panel, input, map,
+				[](const std::uint8_t* state, int pad, std::uint32_t control) {
+					using pad_value_t = float(__fastcall*)(const void*, void*, int, std::uint32_t);
+					return game_function<pad_value_t>(pad_value)(state, nullptr, pad, control) > 0.5f;
+				},
+				[] { game_function<plain_t>(panel_input)(); });
+			static bool logged = false;
+			if (injected && !logged)
+			{
+				logged = true;
+				logger::write("options: Advanced Options maps pad Accept and Back to Enter and Escape");
+			}
 		}
 
 		void play_sound(const int which)
@@ -581,6 +620,39 @@ namespace options_menu
 				return false;
 			}
 		}
+	}
+
+	void install_pad_bridge(const HMODULE game)
+	{
+		base = reinterpret_cast<std::uint8_t*>(game);
+		// The target routines use fixed retail globals. Guard the jump, input entry,
+		// active configuration load, and the native capture and pad-state queries.
+		const auto matches = [](DWORD rva, const char* bytes, std::size_t len) {
+			return bytes_match(rva, reinterpret_cast<const std::uint8_t*>(bytes), len);
+		};
+		if (reinterpret_cast<std::uintptr_t>(game) != pad_prompts_rules::image_base ||
+		    !matches(input_jump - 10, "\xff\x92\xc0\x00\x00\x00\x84\xc0\x75\x05\xe9\xc3\x71\x04\x00\xc3", 16) ||
+		    !matches(panel_input, "\xa1\xfc\xab\xa6\x00\x83\xec\x08\x85\xc0", 10) ||
+		    !matches(0x218f63, "\xa1\xfc\xab\xa6\x00\x53\x56\x8b\xb0\xd0\x29\x01\x00", 13) ||
+		    !matches(game::find_item, "\x8b\x51\x24\x53\x56\x33\xc0\x85\xd2\x57\x7e\x18\x8b\x71\x14\x8b", 16) ||
+		    !matches(capturing_key, "\x8b\x81\xc4\x01\x00\x00\x33\xd2\x85\xc0", 10) ||
+		    !matches(pad_value, "\x8b\x44\x24\x08\x83\xf8\x15\x7c\x2e\x83\xf8\x31", 12))
+		{
+			logger::write("options: Advanced Options pad bridge skipped (retail input guard mismatch)");
+			return;
+		}
+		auto* site = base + input_jump;
+		const auto displacement = rel32(reinterpret_cast<std::uintptr_t>(site), reinterpret_cast<std::uintptr_t>(&dispatch_panel_input));
+		DWORD protection = 0;
+		if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &protection))
+		{
+			logger::write("options: Advanced Options pad bridge skipped (cannot write input jump, error %lu)", GetLastError());
+			return;
+		}
+		std::memcpy(site + 1, &displacement, sizeof(displacement));
+		FlushInstructionCache(GetCurrentProcess(), site, 5);
+		VirtualProtect(site, 5, protection, &protection);
+		logger::write("options: Advanced Options pad bridge installed");
 	}
 
 	void install(const HMODULE game)
