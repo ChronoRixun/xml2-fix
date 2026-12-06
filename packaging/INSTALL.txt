@@ -64,6 +64,7 @@ DISPLAY (optional)
                              game's own 20; leave out for the game's own list)
   In a window VSync=1 paces frames at your desktop's refresh rate (Direct3D 8 has no usable vsync
   there); it never goes above FrameRate.
+  Unlimited can change motion the game updates once per frame, such as Phoenix's flight descent.
 
 MODS
   Put each mod in its own folder under "mods" next to the game, laid out like the game folder; the

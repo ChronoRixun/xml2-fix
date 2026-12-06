@@ -7,6 +7,7 @@ slow effect matches the original. Neither is an outstanding stop-after-one-burst
 - Internet relay, different home networks, three/four separate PCs and long/slow online sessions need
   wider testing. Same-PC pairing is not Internet certification. Host departure ends the session.
 - Button prompts after rebinding or Steam Input may be wrong.
+- **Unlimited** frame rate (`[Display] FrameRate=0`) can change motion that the game updates once per frame. A player reported slower flight descent with Phoenix. Selecting 60 in Advanced Options restores the stock cap.
 - Guard and the 96-live-actor option remain optional and off by default.
 - xemu/XML1-recomp save import remains disabled. Larger-format saves are not backward readable by 1.8.x.
 - Xtraction return placement has live regression coverage at Interior Quarters and the sewer Healer

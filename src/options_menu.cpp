@@ -172,14 +172,15 @@ namespace options_menu
 			{
 				return;
 			}
-			void* status = find_item(panel, status_item_id);
-			if (!status)
+			const auto selected = selection_now(panel);
+			if (void* status = find_item(panel, status_item_id))
 			{
-				return;
+				const auto changes = ini_changes(current.shown, selected, current.present, current.reverted);
+				const bool vsync_waits = changes_row(changes, row::vsync) && !display_rules::manages_window(display::current_options().window_mode);
+				set_text(status, status_text(changes_row(changes, row::mode), vsync_waits).c_str());
 			}
-			const auto changes = ini_changes(current.shown, selection_now(panel), current.present, current.reverted);
-			const bool vsync_waits = changes_row(changes, row::vsync) && !display_rules::manages_window(display::current_options().window_mode);
-			set_text(status, status_text(changes_row(changes, row::mode), vsync_waits).c_str());
+			if (void* warning = find_item(panel, frame_rate_warning_item_id))
+				set_text(warning, frame_rate_warning(text_of(row::frame_rate, selected[static_cast<std::size_t>(row::frame_rate)])));
 		}
 
         void update_msaa(void* panel) {
@@ -365,15 +366,19 @@ namespace options_menu
 				items[index] = cycle;
 			}
 
-			if (void* status = op_new(game::label_size))
+			for (const auto& [id, y] : {std::pair{status_item_id, status_y},
+			                           std::pair{frame_rate_warning_item_id, frame_rate_warning_y}})
 			{
-				game_function<label_ctor_t>(game::label_ctor)(status, nullptr, panel, status_item_id);
-				set_rect(status, status_x, status_y, status_w, status_h);
-				set_text(status, "");
-				set_style(status, status_style);
-				set_colour(status, colour_idle);
-				std::memcpy(&slot_of(status, 0), &slot_of(fsaa, 0), 2 * sizeof(anim_slot));
-				field<int>(status, game::item_anim_current) = -1;
+				if (void* label = op_new(game::label_size))
+				{
+					game_function<label_ctor_t>(game::label_ctor)(label, nullptr, panel, id);
+					set_rect(label, status_x, y, status_w, status_h);
+					set_text(label, "");
+					set_style(label, status_style);
+					set_colour(label, colour_idle);
+					std::memcpy(&slot_of(label, 0), &slot_of(fsaa, 0), 2 * sizeof(anim_slot));
+					field<int>(label, game::item_anim_current) = -1;
+				}
 			}
 
             if(display::remastered_enabled()) {
@@ -408,6 +413,7 @@ namespace options_menu
 
 			current.panel = panel;
 			current.bar = bar;
+			update_status(panel);
             update_msaa(panel);
 			logger::write("options: rows added to Advanced Options - Display mode %s, Frame rate %s, VSync %s, Run in background %s (%d navigation records, %d relinked%s)",
 			              text_of(row::mode, current.shown.rows[0].selected), text_of(row::frame_rate, current.shown.rows[1].selected),

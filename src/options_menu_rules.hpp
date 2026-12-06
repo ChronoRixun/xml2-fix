@@ -41,6 +41,7 @@ namespace options_menu_rules
 	// (FUN_00621d60), so ours must not collide.
 	constexpr int first_item_id = 0x40;
 	constexpr int status_item_id = 0x4f;
+	constexpr int frame_rate_warning_item_id = 0x4d;
 	constexpr int fsaa_item_id = 6;        // the FSAA cycle, the template for our rows and the row above ours
 	constexpr int accept_item_id = 1;      // the Accept button, the row below ours
 	constexpr int resolution_label_id = 0x15;
@@ -75,6 +76,7 @@ namespace options_menu_rules
 	constexpr int value_h = 18;
 	constexpr int status_x = 33;
 	constexpr int status_y = 272;
+	constexpr int frame_rate_warning_y = 285;
 	constexpr int status_w = 196;
 	constexpr int status_h = 24;
 	constexpr int highlight_x = 30;
@@ -309,6 +311,11 @@ namespace options_menu_rules
 	// ~7 units wide (10.4 px at 720p), so 26 characters from status_x reach the pane's border (measured
 	// in game: "Display mode applies after restart", 34, ran into the key-binding pane).
 	constexpr std::size_t status_max_chars = 25;
+
+	inline const char* frame_rate_warning(const std::string_view value)
+	{
+		return value == unlimited_text ? "Unlimited changes motion" : "";
+	}
 
 	inline std::string status_text(const bool mode_changed, const bool vsync_waits_for_restart)
 	{
