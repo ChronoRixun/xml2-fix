@@ -50,6 +50,8 @@ drop/freeze ends the joiners' session; no host migration. Co-op was tested on on
 relay, different home networks, three or four separate PCs and long sessions are not certified here.
 See [CHANGELOG.md](CHANGELOG.md) and the [player guide](https://github.com/ChronoRixun/legends-classic/blob/main/docs/ONLINE.md).
 
+**Community:** questions, bug reports and co-op partners on the [Ultimate Legends Discord](https://discord.gg/abQb3BjEkF).
+
 ## ⚡ Install
 
 1. **[Download the latest release](https://github.com/ChronoRixun/xml2-fix/releases/latest)** and unzip it.
