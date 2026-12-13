@@ -1,14 +1,21 @@
-## 1.12.0-beta.4 - 2026-12-06
+## 1.12.0-beta.4 - 2026-12-13
 
-- Fixed Xbox-style face-button prompts on game executables with a single import table. The Fix can now hook the game's own DirectInput 8 on these executables. Thanks to trailrig for tracing the problem in [issue #8](https://github.com/ChronoRixun/xml2-fix/issues/8).
-- The active controller's Accept and Back buttons now work in **Options → Controls → Advanced**. The prompts still follow the controller.
-- Advanced Options warns that **Unlimited** frame rate can change some motion. Trailrig reported slower flight descent with Phoenix.
+- Fixed controller support and Legends Classic startup on game executables whose import tables
+  were rewritten, for example after removing disc copy protection. The Fix previously missed
+  the game's controller setup, so the prompts named the wrong face buttons. Legends Classic also
+  refused to start because part of its online setup did not install. Thanks to trailrig for the
+  report and root cause (issue #8).
+- In **Options → Controls → Advanced**, the active controller's A and B buttons (Accept and Back
+  by default) work like Enter and Esc. Pad input keeps the controller prompts on screen.
+- Advanced Options warns that **Unlimited** frame rate can change motion that the game updates
+  once per frame, such as Phoenix's flight descent.
 
 ## 1.12.0-beta.3 - 2026-11-28
 
 - Added `[Display] HideHudMouseButtons=1` in XML2 and Legends Classic. It hides the PDA and X-Men
   buttons and disables their mouse shortcuts after a restart. Esc/F1 or Start/Back still open both
-  menus. The option is off by default, and each online player can choose it independently. Requested in [#37](https://github.com/ChronoRixun/xml2-fix/issues/37).
+  menus. The option is off by default, and each online player can choose it independently.
+  Thanks to OmegaMagnusDA for the suggestion. [Issue #37](https://github.com/ChronoRixun/xml2-fix/issues/37)
 
 ## 1.12.0-beta.2 - 2026-11-21 (Remastered preview + the 1.11.2 internet fix)
 

@@ -26,7 +26,8 @@ namespace
 	{
 		std::array<std::uint8_t, input_size> input{};
 		std::array<std::uint8_t, map_pad_device + 4> map{};
-		std::uint8_t panel{};
+		std::uint8_t panel{}, popup{};
+		const void* owner = &panel;
 		bridge keys;
 
 		fixture()
@@ -54,7 +55,7 @@ namespace
 		{
 			unsigned called = 0;
 			unsigned released = 0;
-			keys.dispatch(active ? &panel : nullptr, input.data(), map.data(),
+			keys.dispatch(active ? owner : nullptr, input.data(), map.data(),
 				[](const std::uint8_t* input, int pad, std::uint32_t control) {
 					return control >= 21 && input[pad_now + pad_stride * pad + pad_buttons + control - 21] != 0;
 				},
@@ -118,6 +119,21 @@ int main()
 	check(f.dispatch() == 0, "losing the active pad does not send Escape");
 	put(f.input.data() + pads_read, 3);
 	check(f.dispatch() == 0, "reconnection does not replay a pad release");
+
+	f.button(1, 1, true);
+	f.dispatch();
+	f.owner = &f.popup;
+	f.button(1, 1, false);
+	check(f.dispatch() == 0, "a press in the panel cannot accept a popup on release");
+	f.button(1, 1, true);
+	f.dispatch();
+	f.button(1, 1, false);
+	check(f.dispatch() == 1, "a fresh Accept works in the popup");
+	f.button(1, 3, true);
+	f.dispatch();
+	f.owner = &f.panel;
+	f.button(1, 3, false);
+	check(f.dispatch() == 0, "a press in the popup cannot leave the panel on release");
 
 	std::printf("Advanced Options: %d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;

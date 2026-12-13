@@ -636,7 +636,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 | `VSync` | *(the engine's own: off)* | `1` or `0`; in a window, `1` paces frames at the desktop's refresh rate |
 | `HideHudMouseButtons` | `0` | `1` hides the PDA and X-Men mouse shortcuts after restarting. Esc/F1 and Start/Back still work. |
 | `ResolutionList` | *(the game's own list)* | `all`: up to 64 sizes in *Options → Video*, in every mode; `game`: the game's 20, never overflowing |
-| `InGameOptions` | `1` | `0` hides the four rows in *Options → Controls → Advanced* |
+| `InGameOptions` | `1` | `0` hides the four display rows in *Options → Controls → Advanced*. The active pad's Accept and Back buttons work either way. |
 
 **[Input]** ([details](#button-prompts))
 
@@ -828,7 +828,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 
 | Key | Default | Meaning |
 | --- | ------- | ------- |
-| `HookSingleThunkImports` | `1` | Allows the Fix to find imports by address on executables with a single import table. Use `0` to restore name-table-only lookup after restart. On a single-thunk executable this may disable controller, mod and network hooks or prevent a Legends Classic build from starting. |
+| `HookSingleThunkImports` | `1` | Supports executables whose rewritten import tables no longer include import names. Use `0` to restore name-table-only lookup after restart. On those executables this may disable controller, mod and network hooks or prevent Legends Classic from starting. |
 | `LogNetwork` | `0` | `1`: `xml2-fix.log` lists every connection and query the game makes |
 | `LogFiles` | `0` | `1`: `xml2-fix.log` lists every file the game opens |
 | `LoadLibraryTrace` | `0` | `1`: `xml2-fix.log` lists every DLL the game and its engine libraries load (requested name, result or error, calling module) and the engine's plugin-folder searches, for a start-up "Library ... could not be loaded" report |

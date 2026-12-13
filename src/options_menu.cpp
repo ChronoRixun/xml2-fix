@@ -99,33 +99,43 @@ namespace options_menu
 		// CMenuSebas's input method tail-jumps here after its native input gate.
 		constexpr DWORD input_jump = 0x1d1ea8, panel_input = 0x219070;
 		constexpr DWORD pad_value = 0x227650, capturing_key = 0x225800;
-		constexpr std::array<DWORD, 4> popup_pointers{0x66ad40, 0x66ad44, 0x66ad3c, 0x66ad38};
+		constexpr std::array<DWORD, 4> popup_pointers{0x66ad3c, 0x66ad40, 0x66ad38, 0x66ad44};
 		options_pad_rules::bridge pad_keys;
+
+		void* input_owner(void* panel)
+		{
+			if (!panel) return nullptr;
+			for (DWORD rva : popup_pointers)
+				if (void* popup = *game_function<void**>(rva)) return popup;
+			return field<int>(panel, options_pad_rules::panel_result) == 0 ? panel : nullptr;
+		}
 
 		void __cdecl dispatch_panel_input()
 		{
 			using namespace options_pad_rules;
 			using namespace pad_prompts_rules;
 			void* panel = current_panel();
+			const void* owner = input_owner(panel);
 			auto* input = *game_function<std::uint8_t**>(input_pointer - image_base);
 			const std::uint8_t* map = nullptr;
-			if (panel && input)
+			if (owner && input)
 			{
-				const bool popup = std::ranges::any_of(popup_pointers, [](DWORD rva) { return *game_function<void**>(rva) != nullptr; });
 				void* capture = find_item(panel, capture_item_id);
 				const bool rebinding = capture && game_function<int(__fastcall*)(void*, void*)>(capturing_key)(capture, nullptr);
-				if (!rebinding && (popup || field<int>(panel, panel_result) == 0))
+				if (!rebinding)
 				{
 					const auto* configuration = field<const std::uint8_t*>(input, active_configuration);
 					if (configuration) map = configuration + map_in_configuration;
 				}
 			}
-			const bool injected = pad_keys.dispatch(panel, input, map,
+			const bool injected = pad_keys.dispatch(owner, input, map,
 				[](const std::uint8_t* state, int pad, std::uint32_t control) {
 					using pad_value_t = float(__fastcall*)(const void*, void*, int, std::uint32_t);
 					return game_function<pad_value_t>(pad_value)(state, nullptr, pad, control) > 0.5f;
 				},
 				[] { game_function<plain_t>(panel_input)(); });
+			// A native key or mouse action can open or close a popup while the pad button is down.
+			if (current_panel() != panel || input_owner(panel) != owner) pad_keys = {};
 			static bool logged = false;
 			if (injected && !logged)
 			{
@@ -626,13 +636,18 @@ namespace options_menu
 	{
 		base = reinterpret_cast<std::uint8_t*>(game);
 		// The target routines use fixed retail globals. Guard the jump, input entry,
-		// active configuration load, and the native capture and pad-state queries.
+		// panel and popup state reads, active configuration, and the native capture and pad-state queries.
 		const auto matches = [](DWORD rva, const char* bytes, std::size_t len) {
 			return bytes_match(rva, reinterpret_cast<const std::uint8_t*>(bytes), len);
 		};
 		if (reinterpret_cast<std::uintptr_t>(game) != pad_prompts_rules::image_base ||
 		    !matches(input_jump - 10, "\xff\x92\xc0\x00\x00\x00\x84\xc0\x75\x05\xe9\xc3\x71\x04\x00\xc3", 16) ||
 		    !matches(panel_input, "\xa1\xfc\xab\xa6\x00\x83\xec\x08\x85\xc0", 10) ||
+		    !matches(0x219096, "\xa1\x3c\xad\xa6\x00\x85\xc0\x0f\x85\xf9\x00\x00\x00"
+		                      "\xa1\x40\xad\xa6\x00\x85\xc0\x0f\x85\xec\x00\x00\x00"
+		                      "\xa1\x38\xad\xa6\x00\x85\xc0\x0f\x85\xdf\x00\x00\x00"
+		                      "\xa1\x44\xad\xa6\x00\x85\xc0\x0f\x85\xd2\x00\x00\x00", 52) ||
+		    !matches(0x2192b4, "\x8b\x0d\x34\xad\xa6\x00\x85\xc9\x74\x0e\x83\x79\x48\x02\x74\x08", 16) ||
 		    !matches(0x218f63, "\xa1\xfc\xab\xa6\x00\x53\x56\x8b\xb0\xd0\x29\x01\x00", 13) ||
 		    !matches(game::find_item, "\x8b\x51\x24\x53\x56\x33\xc0\x85\xd2\x57\x7e\x18\x8b\x71\x14\x8b", 16) ||
 		    !matches(capturing_key, "\x8b\x81\xc4\x01\x00\x00\x33\xd2\x85\xc0", 10) ||

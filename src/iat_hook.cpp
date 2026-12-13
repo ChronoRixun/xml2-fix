@@ -37,11 +37,11 @@ namespace iat_hook
 			             allow_single_thunk);
 		}
 
-		void* hook_single_thunk(std::byte* base, const DWORD image_size, const DWORD first_thunk,
+		void* hook_single_thunk(std::byte* base, const DWORD image_size, const IMAGE_IMPORT_DESCRIPTOR* imports,
 		                       const char* dll, const char* name, const WORD ordinal, void* replacement)
 		{
 			// Zero must stay reserved for the table terminator.
-			if (!replacement || !first_thunk || first_thunk >= image_size) return nullptr;
+			if (!replacement) return nullptr;
 			// Use the loader's final address for forwarded exports. A bound slot can match too
 			// if its address is still valid. An unknown detour or stale binding cannot identify an import.
 			const HMODULE dependency = GetModuleHandleA(dll);
@@ -51,51 +51,55 @@ namespace iat_hook
 			if (!by_name && !by_ordinal) return nullptr;
 			const auto is_target = [=](ULONG_PTR address) { return address && (address == by_name || address == by_ordinal); };
 
-			auto* table = reinterpret_cast<IMAGE_THUNK_DATA*>(base + first_thunk);
-			const std::size_t count = (image_size - first_thunk) / sizeof(*table);
 			const std::lock_guard lock(slot_mutex);
-			// A different owner may have replaced the slot, or the loader may have reused
-			// the image's base. Only trust a cached slot while it holds what we put there.
-			std::erase_if(remembered_slots, [=](const matched_slot& entry) {
-				return entry.table == table && (entry.index >= count || table[entry.index].u1.Function != entry.last_written);
-			});
-			auto cached = std::ranges::find_if(remembered_slots, [=](const matched_slot& entry) {
-				return entry.table == table && is_target(entry.original);
-			});
+			matched_slot match{};
+			for (auto* desc = imports; desc->Name; ++desc)
+			{
+				const DWORD rva = desc->FirstThunk;
+				if (desc->OriginalFirstThunk || !rva || rva >= image_size || rva % alignof(IMAGE_THUNK_DATA) ||
+				    _stricmp(reinterpret_cast<const char*>(base + desc->Name), dll)) continue;
 
-			std::size_t index = count;
-			ULONG_PTR original = 0;
-			if (cached != remembered_slots.end())
-			{
-				index = cached->index;
-				original = cached->original;
-			}
-			else
-			{
-				for (std::size_t i = 0; i < count && table[i].u1.Function; ++i)
+				auto* table = reinterpret_cast<IMAGE_THUNK_DATA*>(base + rva);
+				const std::size_t limit = (image_size - rva) / sizeof(*table);
+				std::size_t count = 0;
+				while (count < limit && table[count].u1.Function) ++count;
+				// A foreign write or a reloaded image can replace one of our hooks.
+				std::erase_if(remembered_slots, [=](const matched_slot& entry) {
+					return entry.table == table && (entry.index >= count || table[entry.index].u1.Function != entry.last_written);
+				});
+				for (std::size_t i = 0; i < count; ++i)
 				{
-					if (!is_target(table[i].u1.Function)) continue;
-					// Two candidate slots could be unrelated exports sharing an address.
-					if (index != count) return nullptr;
-					index = i;
-					original = table[i].u1.Function;
+					const auto current = table[i].u1.Function;
+					const auto cached = std::ranges::find_if(remembered_slots, [=](const matched_slot& entry) {
+						return entry.table == table && entry.index == i;
+					});
+					// Use the original identity even when a hook's address is itself an export.
+					const auto original = cached != remembered_slots.end() ? cached->original : current;
+					if (!is_target(original)) continue;
+					if (match.table == table && match.index == i) continue;
+					// Aliases remain ambiguous across descriptors for the same DLL.
+					if (match.table) return nullptr;
+					match = {table, i, original, current};
 				}
-				if (index == count) return nullptr;
 			}
+			if (!match.table) return nullptr;
 
 			const auto written = reinterpret_cast<ULONG_PTR>(replacement);
-			auto& slot = table[index].u1.Function;
-			const auto previous = cached != remembered_slots.end() ? cached->last_written : original;
-			if (cached == remembered_slots.end() && written != original)
+			auto& slot = match.table[match.index].u1.Function;
+			const auto previous = match.last_written;
+			auto cached = std::ranges::find_if(remembered_slots, [&](const matched_slot& entry) {
+				return entry.table == match.table && entry.index == match.index;
+			});
+			if (cached == remembered_slots.end() && written != match.original)
 			{
 				// Allocate the cache entry before changing the slot.
-				remembered_slots.push_back({table, index, original, previous});
+				remembered_slots.push_back(match);
 				cached = remembered_slots.end() - 1;
 			}
 			DWORD protection = 0;
 			if (!VirtualProtect(&slot, sizeof(slot), PAGE_READWRITE, &protection))
 			{
-				if (cached != remembered_slots.end() && cached->last_written == original) remembered_slots.erase(cached);
+				if (cached != remembered_slots.end() && previous == match.original) remembered_slots.erase(cached);
 				return nullptr;
 			}
 			const auto observed = InterlockedCompareExchangePointer(reinterpret_cast<void* volatile*>(&slot), replacement,
@@ -103,7 +107,7 @@ namespace iat_hook
 			VirtualProtect(&slot, sizeof(slot), protection, &protection);
 			if (cached != remembered_slots.end())
 			{
-				if (observed != reinterpret_cast<void*>(previous) || written == original) remembered_slots.erase(cached);
+				if (observed != reinterpret_cast<void*>(previous) || written == match.original) remembered_slots.erase(cached);
 				else cached->last_written = written;
 			}
 			return observed == reinterpret_cast<void*>(previous) ? observed : nullptr;
@@ -134,6 +138,7 @@ namespace iat_hook
 
 		const auto* imports = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + directory.VirtualAddress);
 		report_import_form(module, imports);
+		bool has_single_thunk = false;
 		for (auto* import = imports; import->Name; ++import)
 		{
 			if (_stricmp(reinterpret_cast<const char*>(base + import->Name), dll) != 0)
@@ -142,14 +147,7 @@ namespace iat_hook
 			}
 			if (!import->OriginalFirstThunk)
 			{
-				if (allow_single_thunk)
-				{
-					if (auto* previous = hook_single_thunk(base, nt->OptionalHeader.SizeOfImage, import->FirstThunk,
-					                                      dll, function, ordinal, replacement))
-					{
-						return previous;
-					}
-				}
+				has_single_thunk = true;
 				continue;
 			}
 
@@ -180,6 +178,8 @@ namespace iat_hook
 				return previous;
 			}
 		}
+		if (allow_single_thunk && has_single_thunk)
+			return hook_single_thunk(base, nt->OptionalHeader.SizeOfImage, imports, dll, function, ordinal, replacement);
 		return nullptr;
 	}
 }

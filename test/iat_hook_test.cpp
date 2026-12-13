@@ -83,6 +83,8 @@ namespace
 
 		check(iat_hook::hook(mapped.module(), dll, name, ordinal, first) == target, "first hook returns the export");
 		check(mapped.slot() == reinterpret_cast<ULONG_PTR>(first), "first hook updates the slot");
+		check(iat_hook::hook(mapped.module(), dll, name, ordinal, first) == first &&
+		      mapped.slot() == reinterpret_cast<ULONG_PTR>(first), "a repeated hook returns the already-installed target");
 		check(iat_hook::hook(mapped.module(), dll, name, ordinal, second) == first, "second hook returns the first hook");
 		check(mapped.slot() == reinterpret_cast<ULONG_PTR>(second), "second hook updates the same slot");
 		check(iat_hook::hook(mapped.module(), dll, name, ordinal, first) == second, "restore the first hook");
@@ -123,6 +125,78 @@ namespace
 		mapped.slot() = reinterpret_cast<ULONG_PTR>(&second_hook);
 		check(!iat_hook::hook(mapped.module(), dll, name, 0, replacement) &&
 		      mapped.slot() == reinterpret_cast<ULONG_PTR>(&second_hook), "a remembered slot overwritten by another hook is left alone");
+		mapped.slot() = original - 0x1000;
+		check(!iat_hook::hook(mapped.module(), dll, name, 0, replacement) && mapped.slot() == original - 0x1000,
+		      "a stale bound address is left alone");
+		check(!iat_hook::hook(mapped.module(), dll, "Xml2NonexistentExport", 0, replacement), "missing export is skipped");
+		image missing("xml2-iat-no-such-module.dll", name, 0, address, true);
+		check(!iat_hook::hook(missing.module(), "xml2-iat-no-such-module.dll", name, 0, replacement) &&
+		      missing.slot() == original, "missing dependency is skipped");
+	}
+
+	void check_descriptor_precedence(FARPROC address)
+	{
+		const char* dll = "KERNEL32.dll";
+		const char* name = "CreateFileW";
+		const auto original = reinterpret_cast<ULONG_PTR>(address);
+		auto* replacement = reinterpret_cast<void*>(&first_hook);
+		image mapped(dll, name, 0, address, true);
+		auto* imports = mapped.at<IMAGE_IMPORT_DESCRIPTOR>(imports_rva);
+		auto& nt = *mapped.at<IMAGE_NT_HEADERS>(0x80);
+		nt.OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size = 3 * sizeof(*imports);
+		imports[1] = imports[0];
+		imports[1].FirstThunk = iat_rva + 0x20;
+		auto& other_slot = mapped.at<IMAGE_THUNK_DATA>(imports[1].FirstThunk)->u1.Function;
+		other_slot = original;
+		check(!iat_hook::hook(mapped.module(), dll, name, 0, replacement) &&
+		      mapped.slot() == original && other_slot == original, "refuse ambiguity across descriptors");
+
+		imports[1].OriginalFirstThunk = names_rva;
+		check(iat_hook::hook(mapped.module(), dll, name, 0, replacement) == reinterpret_cast<void*>(address) &&
+		      mapped.slot() == original && other_slot == reinterpret_cast<ULONG_PTR>(replacement),
+		      "prefer the precise name table over an earlier single-thunk descriptor");
+	}
+
+	void check_cached_identity(FARPROC create_file, FARPROC acquire_srw)
+	{
+		const char* dll = "KERNEL32.dll";
+		const char* name = "CreateFileW";
+		auto* replacement = reinterpret_cast<void*>(&first_hook);
+		image mapped(dll, name, 0, create_file, true);
+		check(iat_hook::hook(mapped.module(), dll, name, 0, reinterpret_cast<void*>(acquire_srw)) ==
+		      reinterpret_cast<void*>(create_file), "an export address can be installed as a replacement");
+		check(!iat_hook::hook(mapped.module(), dll, "AcquireSRWLockExclusive", 0, replacement) &&
+		      mapped.slot() == reinterpret_cast<ULONG_PTR>(acquire_srw), "a known replacement is not another import");
+
+		mapped.slot(1) = reinterpret_cast<ULONG_PTR>(create_file);
+		check(!iat_hook::hook(mapped.module(), dll, name, 0, replacement) &&
+		      mapped.slot() == reinterpret_cast<ULONG_PTR>(acquire_srw), "a cached match does not hide an ambiguous slot");
+		mapped.slot(1) = 0;
+		check(iat_hook::hook(mapped.module(), dll, name, 0, reinterpret_cast<void*>(create_file)) ==
+		      reinterpret_cast<void*>(acquire_srw), "restore the identified slot after ambiguity clears");
+	}
+
+	void check_partial_socket_install(FARPROC sendto)
+	{
+		const char* dll = "WS2_32.dll";
+		auto* first = reinterpret_cast<void*>(&first_hook);
+		auto* second = reinterpret_cast<void*>(&second_hook);
+		auto* target = reinterpret_cast<void*>(sendto);
+		image mapped(dll, "sendto", 20, sendto, true);
+		DWORD protection = 0;
+		if (!VirtualProtect(mapped.base, image_size, PAGE_READONLY, &protection)) std::abort();
+		check(iat_hook::hook(mapped.module(), dll, "sendto", 20, first) == target, "trace or impairment hooks sendto");
+		auto* previous = iat_hook::hook(mapped.module(), dll, "sendto", 20, second);
+		check(previous == first, "room sendto chains through the prior hook");
+		check(!iat_hook::hook(mapped.module(), dll, "recvfrom", 17, second), "room recvfrom cannot install without an import");
+		if (previous)
+			check(iat_hook::hook(mapped.module(), dll, "sendto", 20, previous) == second &&
+			      mapped.slot() == reinterpret_cast<ULONG_PTR>(first), "room rollback restores the prior sendto hook");
+		check(iat_hook::hook(mapped.module(), dll, "sendto", 20, target) == first &&
+		      mapped.slot() == reinterpret_cast<ULONG_PTR>(target), "the remaining socket hook can be restored");
+		MEMORY_BASIC_INFORMATION region{};
+		check(VirtualQuery(mapped.base, &region, sizeof(region)) && region.Protect == PAGE_READONLY,
+		      "hook and restore preserve read-only IAT protection");
 	}
 }
 
@@ -133,7 +207,8 @@ int main()
 	const auto create_file = GetProcAddress(kernel, "CreateFileW");
 	const auto acquire_srw = GetProcAddress(kernel, "AcquireSRWLockExclusive");
 	const auto socket = GetProcAddress(winsock, MAKEINTRESOURCEA(23));
-	if (!create_file || !acquire_srw || !socket)
+	const auto sendto = GetProcAddress(winsock, MAKEINTRESOURCEA(20));
+	if (!create_file || !acquire_srw || !socket || !sendto)
 	{
 		std::puts("Fixture setup failed to resolve a required kernel32 or ws2_32 export");
 		return 2;
@@ -146,6 +221,9 @@ int main()
 	check_chain(true, "KERNEL32.dll", "AcquireSRWLockExclusive", 0, acquire_srw);
 	check_chain(true, "WS2_32.dll", nullptr, 23, socket);
 	check_single_thunk_edges(create_file);
+	check_descriptor_precedence(create_file);
+	check_cached_identity(create_file, acquire_srw);
+	check_partial_socket_install(sendto);
 	FreeLibrary(winsock);
 	std::printf("IAT hook: %d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;

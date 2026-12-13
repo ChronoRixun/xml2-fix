@@ -38,9 +38,9 @@ namespace options_pad_rules
 	{
 	public:
 		template<typename Held, typename Dispatch>
-		bool dispatch(const void* panel, std::uint8_t* input, const std::uint8_t* map, Held is_held, Dispatch native_input)
+		bool dispatch(const void* owner, std::uint8_t* input, const std::uint8_t* map, Held is_held, Dispatch native_input)
 		{
-			const unsigned releases = sample(panel, input, map, is_held);
+			const unsigned releases = sample(owner, input, map, is_held);
 			const key_release enter(input, enter_key, (releases & accept) != 0);
 			const key_release escape(input, escape_key, (releases & back) != 0);
 			native_input();
@@ -49,10 +49,10 @@ namespace options_pad_rules
 
 	private:
 		template<typename Held>
-		unsigned sample(const void* panel, const std::uint8_t* input, const std::uint8_t* map, Held is_held)
+		unsigned sample(const void* owner, const std::uint8_t* input, const std::uint8_t* map, Held is_held)
 		{
 			using namespace pad_prompts_rules;
-			const int pad = panel && input && map ? pad_of(map) : -1;
+			const int pad = owner && input && map ? pad_of(map) : -1;
 			if (pad < 0 || !(read_u32(input + pads_read) & (1u << pad)))
 			{
 				*this = {};
@@ -70,18 +70,18 @@ namespace options_pad_rules
 			};
 			const unsigned down = (action_held(action_of(4)) ? accept : 0u) |
 			                      (action_held(action_of(0x15)) ? back : 0u); // MENU_ACCEPT / MENU_BACK
-			const bool same_scope = panel_ == panel && map_ == map && pad_ == pad;
+			const bool same_scope = owner_ == owner && map_ == map && pad_ == pad;
 			const unsigned releases = same_scope ? armed_ & ~down : 0;
 			// A button held when entering or changing scope must first go neutral.
 			armed_ = same_scope ? down & (armed_ | ~previous_) : 0;
 			previous_ = down;
-			panel_ = panel;
+			owner_ = owner;
 			map_ = map;
 			pad_ = pad;
 			return releases;
 		}
 
-		const void* panel_ = nullptr;
+		const void* owner_ = nullptr;
 		const std::uint8_t* map_ = nullptr;
 		int pad_ = -1;
 		unsigned armed_ = 0, previous_ = 0;
