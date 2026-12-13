@@ -1,5 +1,10 @@
 ## 1.12.0-beta.4 - 2026-12-13
 
+- OpenSpy, the community server that kept X-Men Legends II online after GameSpy closed, shut down
+  on 10 December 2026. Retail public hosting and the server list are unavailable. For online
+  co-op, use Legends Classic, which has its own online service through Ultimate Legends. The
+  retail redirect is off by default. Self-hosted OpenSpy servers can still be set with
+  `[Online] Domain`. [OpenSpy announcement](https://openspy.net/)
 - Fixed controller support and Legends Classic startup on game executables whose import tables
   were rewritten, for example after removing disc copy protection. The Fix previously missed
   the game's controller setup, so the prompts named the wrong face buttons. Legends Classic also

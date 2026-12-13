@@ -585,6 +585,11 @@ target_link_libraries(xml2_dinput_heap_slack_test PRIVATE dxguid)
 add_executable(xml2_plugin_scan_test test/plugin_scan_test.cpp src/plugin_scan.cpp src/iat_hook.cpp)
 target_include_directories(xml2_plugin_scan_test PRIVATE src)
 
+add_executable(xml2_openspy_redirect_test test/openspy_redirect_test.cpp src/openspy_redirect.cpp src/local_ip.cpp src/iat_hook.cpp)
+target_compile_definitions(xml2_openspy_redirect_test PRIVATE _WINSOCK_DEPRECATED_NO_WARNINGS)
+target_include_directories(xml2_openspy_redirect_test PRIVATE src)
+target_link_libraries(xml2_openspy_redirect_test PRIVATE ws2_32 iphlpapi)
+
 add_executable(xml2_iat_hook_test test/iat_hook_test.cpp src/iat_hook.cpp)
 target_include_directories(xml2_iat_hook_test PRIVATE src)
 

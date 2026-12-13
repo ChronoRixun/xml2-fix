@@ -19,7 +19,7 @@ ON BY DEFAULT, AND HOW TO SWITCH EACH OFF
   Controller scan cache      [Input]   CacheDeviceScan=0 (restore the previous controller scanning paths)
   Pad button prompts         [Input]   Prompts=off      (or keyboard; PromptColors=0 for plain [A] text)
   Discord Rich Presence      [Discord] Enabled=0        (or ShowZone=0 / ShowParty=0 to share less)
-  OpenSpy online redirect    [Online]  Domain=off
+  Self-hosted OpenSpy        [Online]  Domain=<host> (off by default)
   LocalIP (hosting address)  [Online]  LocalIP=first
   Four rows in Advanced      [Display] InGameOptions=0
   Mods folder                remove or empty the "mods" folder
@@ -36,14 +36,15 @@ DISCORD
   activity to.
 
 ONLINE
-  The game's GameSpy servers are gone; the game's online lookups go to OpenSpy (openspy.net), an
-  independent community service, instead. The game only talks to it from its Play Online menu on.
-  The online lobby isn't usable on OpenSpy yet (no regions are set up for the game there).
+  OpenSpy kept retail X-Men Legends II online after GameSpy closed. It shut down on 10 December
+  2026, so retail public hosting and the server list are unavailable. For online co-op, use
+  Legends Classic through Ultimate Legends. It uses Ultimate Legends' own online service.
+
+  If you run your own OpenSpy server, set its domain or IPv4 address:
     [Online]
-    Domain=openspy.net      (or your own server's domain, or: off)
-    Server=                 (an IPv4 address every GameSpy lookup goes to; wins over Domain)
-    LocalIP=auto            (first = Windows' order, as without the fix, or one of this PC's addresses)
-  Note: an empty Domain= now means openspy.net; only Domain=off switches the redirect off.
+    Domain=example.org      (replace with your server's domain; unset, empty, or off disables it)
+    Server=                 (your server's IPv4 address, if used; wins over Domain)
+    LocalIP=auto            (first = Windows' order, or one of this PC's addresses)
 
 DISPLAY (optional)
   The game only runs in exclusive fullscreen and switches your monitor to the resolution in its

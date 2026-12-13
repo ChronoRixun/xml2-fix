@@ -111,6 +111,9 @@ jobs:
       - name: Test menu navigation
         run: build/bin/Release/xml2_online_menu_navigation_test.exe
 
+      - name: Test the GameSpy redirect without DNS
+        run: build/bin/Release/xml2_openspy_redirect_test.exe
+
       - name: Test import hooks
         run: build/bin/Release/xml2_iat_hook_test.exe
 

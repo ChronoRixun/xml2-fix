@@ -5897,17 +5897,13 @@ namespace
 		CHECK(resolved("xmenlegpc.available.gamespy.com") == "127.0.0.1" && resolved("xmenlegpc.ms7.gamespy.com") == "127.0.0.1");
 		CHECK(resolved("natneg1.gamespy.com") == "127.0.0.1" && resolved("natneg2.gamespy.com") == "127.0.0.1" && resolved("peerchat.gamespy.com") == "127.0.0.1");
 		CHECK(resolved("xmenlegpc.ms7.openspy.net") == "127.0.0.1");
-        if (!std::getenv("XML2_FIX_TEST_OFFLINE"))
-		    CHECK(resolved("xmenlegpc.gamespy.com.invalid") != "127.0.0.1"); // not GameSpy's: a real lookup (.invalid never resolves)
-        else std::puts("  skip  external .invalid DNS assertion (XML2_FIX_TEST_OFFLINE)");
 		WSACleanup();
 		const auto online_log = read_file(module_dir() / "xml2-fix.log");
 		CHECK(online_log.find("online: every GameSpy and OpenSpy host resolves to 127.0.0.1 ([Online] Server)") != std::string::npos);
 		const std::string mapped = "online: xmenlegpc.master.gamespy.com -> 127.0.0.1 ([Online] Server)";
 		CHECK(online_log.find(mapped) != std::string::npos && online_log.find(mapped) == online_log.rfind(mapped));
 		CHECK(online_log.find("online: natneg1.gamespy.com -> 127.0.0.1 ([Online] Server)") != std::string::npos);
-		CHECK(online_log.find("GameSpy servers redirected to") == std::string::npos); // Server wins over the default Domain
-		CHECK(online_log.find(".invalid ->") == std::string::npos);
+		CHECK(online_log.find("GameSpy servers redirected to") == std::string::npos); // Server wins over Domain
 
 		// [Online] LocalIP=203.0.113.9, which isn't this PC's: this PC's name resolves as with auto, and the log says so.
 		CHECK(online_log.find("online: LocalIP=203.0.113.9 - that address first when the game looks up this PC's name") != std::string::npos);
@@ -6135,34 +6131,6 @@ namespace
 		return result;
 	}
 
-	void check_online()
-	{
-		std::printf("online (GameSpy -> OpenSpy)\n");
-		WSADATA wsa{};
-		WSAStartup(MAKEWORD(2, 2), &wsa);
-        // Preserve the normal CI checks by default. Restricted offline tasks
-        // explicitly opt out of the two external DNS assertions; localhost and
-        // the redirect rules still run. The omission is visible in the log.
-        if (std::getenv("XML2_FIX_TEST_OFFLINE")) {
-            std::puts("  skip  2 external OpenSpy DNS assertions (XML2_FIX_TEST_OFFLINE)");
-            CHECK(gethostbyname("localhost") != nullptr);
-            WSACleanup();return;
-        }
-		const hostent* gamespy = gethostbyname("xmenlegpc.master.gamespy.com");
-		CHECK(gamespy != nullptr);
-		in_addr redirected{};
-		if (gamespy)
-		{
-			redirected = *reinterpret_cast<in_addr*>(gamespy->h_addr_list[0]); // hostent is reused by the next lookup
-			std::printf("  info  xmenlegpc.master.gamespy.com resolves to %s\n", inet_ntoa(redirected));
-		}
-		const hostent* openspy = gethostbyname("xmenlegpc.master.openspy.net");
-		CHECK(openspy != nullptr && reinterpret_cast<in_addr*>(openspy->h_addr_list[0])->s_addr == redirected.s_addr);
-		const hostent* other = gethostbyname("localhost");
-		CHECK(other != nullptr); // non-GameSpy names are untouched
-		WSACleanup();
-	}
-
 	void check_online_rules()
 	{
 		using namespace online_rules;
@@ -6185,13 +6153,12 @@ namespace
 		CHECK(!parse_ipv4("1..2.3") && !parse_ipv4("1.2.3.1234") && !parse_ipv4("-1.2.3.4") && !parse_ipv4("localhost") && !parse_ipv4("") && !parse_ipv4("1.2.3.4 "));
 		CHECK(!parse_ipv4("0x7f.0.0.1") && !parse_ipv4("::1") && !parse_ipv4("1.2.3.4:6667"));
 
-		// The plan: Domain as before (openspy.net when the key isn't set - absent or empty, the fix's one ini rule -
-		// and off = no redirect)...
+		// Missing and empty Domain values and "off" leave the lookup alone.
 		auto chosen = choose("openspy.net", "");
 		CHECK(chosen.how == mode::domain && chosen.target == "openspy.net" && chosen.problem.empty());
 		CHECK(choose("off", "").how == mode::off && choose("OFF ; no online", "").how == mode::off);
 		chosen = choose("", "");
-		CHECK(chosen.how == mode::domain && chosen.target == "openspy.net" && choose("   ; later", "").target == "openspy.net");
+		CHECK(chosen.how == mode::off && chosen.target.empty() && choose("   ; later", "").how == mode::off);
 		chosen = choose("example.org   ; my own server", "");
 		CHECK(chosen.how == mode::domain && chosen.target == "example.org"); // the README's inline comment isn't part of the domain
 		// ...and a Server address wins over it, with or without a comment.
@@ -6205,6 +6172,7 @@ namespace
 		CHECK(chosen.how == mode::domain && chosen.target == "openspy.net" && chosen.problem.find("Server=my.server.example isn't an IPv4 address") != std::string::npos);
 		chosen = choose("off", "127.0.0.256");
 		CHECK(chosen.how == mode::off && !chosen.problem.empty());
+		CHECK(choose("", "127.0.0.256").how == mode::off);
 
 		// Lookups under each plan.
 		const auto domain_plan = choose("openspy.net", "");
@@ -10210,10 +10178,10 @@ namespace
 		CHECK(frame_rate_rules::parse_vsync(read(L"Display", L"VSync").value_or("")) == frame_rate_rules::vsync::on);
 		CHECK(display_rules::parse_resolution_list(read(L"Display", L"ResolutionList").value_or("")) == display_rules::resolution_list::all);
 		CHECK(!read(L"Display", L"Height") && !read(L"Display", L"RunInBackground") && !read(L"Display", L"Missing") && number(L"Display", L"Missing", 42) == 42);
-		// [Online]: an empty Domain is openspy.net; Server wins; a '#' is part of LocalIP's value (refused, logged).
+		// [Online]: an empty Domain leaves redirect off; Server wins; a '#' is part of LocalIP's value (refused, logged).
 		const auto plan = online_rules::choose(read(L"Online", L"Domain").value_or(""), read(L"Online", L"Server").value_or(""));
 		CHECK(plan.how == online_rules::plan::mode::server && plan.target == "127.0.0.1");
-		CHECK(online_rules::choose(read(L"Online", L"Domain").value_or(""), "").target == "openspy.net");
+		CHECK(online_rules::choose(read(L"Online", L"Domain").value_or(""), "").how == online_rules::plan::mode::off);
 		CHECK(read(L"Online", L"LocalIP") == "auto # a hash doesn't start a comment" && !local_ip_rules::choose(read(L"Online", L"LocalIP").value_or("")).problem.empty());
 		CHECK(game_version_rules::parse_version(view(read(L"Online", L"GameVersion"))).version == "X1.0");
 		// [Game]: every key takes an inline comment now, NewGameTeam and SaveFolder included.
@@ -12899,7 +12867,8 @@ int main(const int argc, char** argv)
 	{
 		std::printf("  skip  pad checks (connect an Xbox-compatible pad)\n");
 	}
-	check_online();
+	if (std::getenv("XML2_FIX_TEST_OFFLINE"))
+		std::puts("  info  XML2_FIX_TEST_OFFLINE set; redirect checks use local fixtures");
 	check_online_rules();
 	check_local_ip_rules();
 	check_local_ip();
@@ -12964,7 +12933,9 @@ int main(const int argc, char** argv)
 	CHECK(log.find("options: XMen2.exe doesn't have the expected code") != std::string::npos && log.find("call sites patched") == std::string::npos); // not the game
 	// Default-off: no keys and no rows (not the game) -> nothing hooked, the resolution table never looked at.
 	CHECK(log.find("nothing hooked") != std::string::npos && log.find("resolution list:") == std::string::npos && log.find("references patched") == std::string::npos);
-	CHECK(log.find("GameSpy servers redirected to openspy.net") != std::string::npos);
+	const auto redirect_off = log.find(online_rules::redirect_off_message);
+	CHECK(redirect_off != std::string::npos && redirect_off == log.rfind(online_rules::redirect_off_message));
+	CHECK(log.find("GameSpy servers redirected to") == std::string::npos);
 	// No [Limits]: the engine's caps untouched (and this isn't the game anyway).
 	CHECK(log.find("limits: the game's own caps - 40 actor slots, 450 resource names, 375 item enhancements (no [Limits] in xml2-fix.ini)") != std::string::npos && log.find("raised from") == std::string::npos);
 	// No [Game] ForcedTeams: no script functions.
@@ -12991,9 +12962,6 @@ int main(const int argc, char** argv)
 	CHECK((log.find("discord: XMen2.exe isn't loaded at 0x400000 (not the game?) - no presence") != std::string::npos ||
 	       log.find("discord: this isn't XMen2.exe (xml2_test.exe) - no presence") != std::string::npos) &&
 	      log.find("discord: presence on") == std::string::npos);
-    if (!std::getenv("XML2_FIX_TEST_OFFLINE"))
-	    CHECK(log.find("xmenlegpc.master.gamespy.com -> xmenlegpc.master.openspy.net (resolved)") != std::string::npos);
-    else std::puts("  skip  external OpenSpy resolution log assertion (XML2_FIX_TEST_OFFLINE)");
 	if (pads > 0)
 	{
 		CHECK(log.find("hooked a DirectInput 8 instance") != std::string::npos);
