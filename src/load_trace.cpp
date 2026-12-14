@@ -189,7 +189,7 @@ namespace load_trace
 		{
 			if (auto* previous = iat_hook::hook(module, "KERNEL32.dll", function, 0, replacement))
 			{
-				if (!from_import) { real = reinterpret_cast<T>(previous); from_import = true; }
+				if (previous != replacement && !from_import) { real = reinterpret_cast<T>(previous); from_import = true; }
 			}
 		}
 
@@ -230,10 +230,14 @@ namespace load_trace
 		unsigned examined = 1;
 		// libIGCore.dll first: its imports carry the whole chain (the plugin-scan guard, the mod loader), and that chain is the
 		// forwarding target of every traced call.
-		if (const HMODULE core = GetModuleHandleA("libIGCore.dll")) hook_module(core);
+		if (const HMODULE core = GetModuleHandleA("libIGCore.dll"))
+		{
+			hook_module(core);
+			++examined;
+		}
 		hook_module(game);
 		// By name, as the mod loader does (no module enumeration under the loader lock): the engine libraries the game links.
-		static constexpr const char* engine[] = {"libIGCore.dll", "libIGAttrs.dll", "libIGAudio.dll", "libIGCollision.dll", "libIGDisplay.dll",
+		static constexpr const char* engine[] = {"libIGAttrs.dll", "libIGAudio.dll", "libIGCollision.dll", "libIGDisplay.dll",
 			"libIGGfx.dll", "libIGGui.dll", "libIGInsight.dll", "libIGLua.dll", "libIGMath.dll", "libIGOpt.dll", "libIGSg.dll",
 			"libIGUtils.dll", "libIGViewer.dll", "libCriMovie.dll", "libMovie.dll"};
 		for (const char* name : engine)

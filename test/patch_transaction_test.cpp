@@ -1,6 +1,7 @@
 // The protected code transaction on blocks of the test's own: union guards, conflicts, unexpected writes, page
 // ledger, every injected protection/flush/readback failure, verified rollback and rollback failure. No game.
 #include "patch_transaction.hpp"
+#include "hud_mouse_buttons_patch.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -50,6 +51,52 @@ namespace
 		x.abandon = [&c] { ++c.abandon; };
 		x.retain = [&c] { ++c.retain; };
 		return x;
+	}
+
+	void test_hud_mouse_buttons()
+	{
+		using hud_mouse_buttons::status;
+		constexpr std::size_t image_size = 0x200000;
+		auto* image = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, image_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+		check(image != nullptr, "HUD test image allocated");
+		if (!image) return;
+		const auto base = static_cast<address>(reinterpret_cast<std::uintptr_t>(image));
+		const auto patch = hud_mouse_buttons::plan(base);
+		for (const auto& g : patch.guards)
+			std::memcpy(image + (g.va - base), g.bytes.data(), g.bytes.size());
+		const std::vector<std::uint8_t> stock(image, image + image_size);
+		const auto unchanged = [&] { return std::memcmp(image, stock.data(), image_size) == 0; };
+		check(hud_mouse_buttons::apply(base, std::nullopt).state == status::disabled && unchanged(), "HUD missing flag leaves stock bytes");
+		check(hud_mouse_buttons::apply(base, "0").state == status::disabled && unchanged(), "HUD zero flag leaves stock bytes");
+		check(hud_mouse_buttons::apply(base, "true").state == status::invalid_value && unchanged(), "HUD malformed flag leaves stock bytes");
+
+		// Cover guard bytes that aren't overwritten, including the continuation and second action.
+		for (const auto offset : {0x1fc650, 0x1fc689, 0x1fa4be, 0x1fa5b7, 0x1fa5c7})
+		{
+			image[offset] ^= 1;
+			const std::vector<std::uint8_t> mismatched(image, image + image_size);
+			const auto refused = hud_mouse_buttons::apply(base, "1");
+			check(refused.state == status::skipped && !refused.reason.empty() &&
+			      std::memcmp(image, mismatched.data(), image_size) == 0, "HUD guard mismatch leaves all three sites untouched");
+			image[offset] ^= 1;
+		}
+
+		hooks fault;
+		fault.after_apply = [&] { image[0x1fc63a] ^= 1; };
+		check(hud_mouse_buttons::apply(base, "1", &fault).state == status::skipped && unchanged(), "HUD readback failure rolls all sites back");
+		auto wanted = stock;
+		const auto jump = [&](std::size_t start, std::uint32_t end, std::size_t length) {
+			const auto rel = end - static_cast<std::uint32_t>(start + 5);
+			wanted[start] = 0xe9;
+			std::memcpy(wanted.data() + start + 1, &rel, sizeof(rel));
+			std::memset(wanted.data() + start + 5, 0x90, length - 5);
+		};
+		jump(0x1fc63a, 0x1fc656, 5);
+		jump(0x1fc66d, 0x1fc689, 5);
+		jump(0x1fa4af, 0x1fa5c7, 10);
+		check(hud_mouse_buttons::apply(base, "1").state == status::installed &&
+		      std::memcmp(image, wanted.data(), image_size) == 0, "HUD opt-in writes exactly three complete jumps");
+		VirtualFree(image, 0, MEM_RELEASE);
 	}
 }
 
@@ -236,6 +283,7 @@ int main()
 		check(ok && bad && why2.find("region r") != std::string::npos && !verify_expectations(wrong, why3) && why3.find("0x") != std::string::npos && at(0xf0, 1) != std::vector<std::uint8_t>{1},
 		      "verify_expectations: passes on matching memory, names a region or guard mismatch in hex, writes nothing");
 	}
+	test_hud_mouse_buttons();
 	std::printf("%d failure(s)\n", failures);
 	return failures ? 1 : 0;
 }

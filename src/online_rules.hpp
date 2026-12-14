@@ -12,9 +12,8 @@
 // The server list's socket (connect at 0x63f714) is the only TCP connection the exe makes, and it
 // has no chat server name: its Peer SDK code never reaches peerchat.gamespy.com.
 //
-//   Domain=openspy.net   the default: *.gamespy.com -> the same host under that domain, the
-//                        OpenSpy way (xmenlegpc.master.gamespy.com -> xmenlegpc.master.openspy.net).
-//                        "off": no redirect. Not set (or empty): openspy.net.
+//   Domain=example.org   *.gamespy.com -> the same host under a self-hosted server's domain.
+//                        Missing, empty, or "off": no redirect.
 //   Server=127.0.0.1     every GameSpy or OpenSpy name (*.gamespy.com, *.openspy.net) resolves to
 //                        that IPv4 address: a server of your own that has no DNS names, such as a
 //                        private OpenSpy stack on this PC. Wins over Domain. A value that isn't an
@@ -32,8 +31,10 @@
 
 namespace online_rules
 {
-	constexpr std::string_view default_domain = "openspy.net";
+	constexpr std::string_view openspy_domain = "openspy.net";
 	constexpr std::string_view gamespy_domain = "gamespy.com";
+	inline constexpr char redirect_off_message[] =
+		"GameSpy redirect: off (OpenSpy shut down on 2026-12-10; set [Online] Domain=<host> to use a self-hosted server)";
 
 	inline bool same_text(const std::string_view a, const std::string_view b)
 	{
@@ -51,7 +52,7 @@ namespace online_rules
 	inline bool is_gamespy_host(const std::string_view host) { return under(host, gamespy_domain); }
 
 	// What Server catches: GameSpy's names and OpenSpy's (so an already renamed name lands there too).
-	inline bool is_server_host(const std::string_view host) { return is_gamespy_host(host) || under(host, default_domain); }
+	inline bool is_server_host(const std::string_view host) { return is_gamespy_host(host) || under(host, openspy_domain); }
 
 	// A dotted-quad IPv4 address: four decimal numbers 0-255 of one to three digits, nothing else.
 	// Returns it without leading zeros ("127.000.0.1" -> "127.0.0.1").
@@ -94,7 +95,7 @@ namespace online_rules
 		std::string problem; // why a Server value was ignored, when it was
 	};
 
-	// `domain` and `server` as the ini has them, "" when a key isn't set: no Domain is openspy.net.
+	// `domain` and `server` as the ini has them, "" when a key isn't set.
 	inline plan choose(const std::string_view domain, const std::string_view server)
 	{
 		plan chosen;
@@ -109,10 +110,10 @@ namespace online_rules
 			chosen.problem = "[Online] Server=" + std::string(server_text) + " isn't an IPv4 address (a.b.c.d)";
 		}
 		const auto domain_text = ini_rules::value_text(domain);
-		if (!same_text(domain_text, "off"))
+		if (!domain_text.empty() && !same_text(domain_text, "off"))
 		{
 			chosen.how = plan::mode::domain;
-			chosen.target = std::string(domain_text.empty() ? default_domain : domain_text);
+			chosen.target = std::string(domain_text);
 		}
 		return chosen;
 	}

@@ -19,7 +19,7 @@ ON BY DEFAULT, AND HOW TO SWITCH EACH OFF
   Controller scan cache      [Input]   CacheDeviceScan=0 (restore the previous controller scanning paths)
   Pad button prompts         [Input]   Prompts=off      (or keyboard; PromptColors=0 for plain [A] text)
   Discord Rich Presence      [Discord] Enabled=0        (or ShowZone=0 / ShowParty=0 to share less)
-  OpenSpy online redirect    [Online]  Domain=off
+  Self-hosted OpenSpy        [Online]  Domain=<host> (off by default)
   LocalIP (hosting address)  [Online]  LocalIP=first
   Four rows in Advanced      [Display] InGameOptions=0
   Mods folder                remove or empty the "mods" folder
@@ -36,14 +36,15 @@ DISCORD
   activity to.
 
 ONLINE
-  The game's GameSpy servers are gone; the game's online lookups go to OpenSpy (openspy.net), an
-  independent community service, instead. The game only talks to it from its Play Online menu on.
-  The online lobby isn't usable on OpenSpy yet (no regions are set up for the game there).
+  OpenSpy kept retail X-Men Legends II online after GameSpy closed. It shut down on 10 December
+  2026, so retail public hosting and the server list are unavailable. For online co-op, use
+  Legends Classic through Ultimate Legends. It uses Ultimate Legends' own online service.
+
+  If you run your own OpenSpy server, set its domain or IPv4 address:
     [Online]
-    Domain=openspy.net      (or your own server's domain, or: off)
-    Server=                 (an IPv4 address every GameSpy lookup goes to; wins over Domain)
-    LocalIP=auto            (first = Windows' order, as without the fix, or one of this PC's addresses)
-  Note: an empty Domain= now means openspy.net; only Domain=off switches the redirect off.
+    Domain=example.org      (replace with your server's domain; unset, empty, or off disables it)
+    Server=                 (your server's IPv4 address, if used; wins over Domain)
+    LocalIP=auto            (first = Windows' order, or one of this PC's addresses)
 
 DISPLAY (optional)
   The game only runs in exclusive fullscreen and switches your monitor to the resolution in its
@@ -58,10 +59,14 @@ DISPLAY (optional)
     FrameRate=refresh       (fps, "refresh" = your desktop's rate, or 0 = unlimited; leave out for
                              the game's own 60 fps cap; menus stay at 60)
     VSync=0                 (1 or 0; leave out for the engine's own setting)
+    HideHudMouseButtons=0   (1 hides the PDA and X-Men mouse shortcuts; restart the game.
+                            Esc/F1 or Start/Back still open those menus.)
     ResolutionList=all      (up to 64 sizes in Options > Video, in every mode; game = at most the
                              game's own 20; leave out for the game's own list)
   In a window VSync=1 paces frames at your desktop's refresh rate (Direct3D 8 has no usable vsync
   there); it never goes above FrameRate.
+  Unlimited can change motion the game updates once per frame, such as Phoenix's flight descent.
+  In Advanced Options, the active controller's Accept and Back buttons work like Enter and Esc.
 
 MODS
   Put each mod in its own folder under "mods" next to the game, laid out like the game folder; the
@@ -80,6 +85,7 @@ TROUBLESHOOTING
   open an issue on GitHub and attach that file. The log can hold this PC's name, its local
   network addresses and folder paths: look it over before posting it publicly.
   [Debug] LogNetwork=1 logs the game's online traffic; LogFiles=1 every file the game opens.
+  HookSingleThunkImports=0 restores the old name-table-only import lookup after a restart.
 
 MIT License - see LICENSE. Unofficial fan fix, not affiliated with or endorsed by Activision,
 Marvel, Disney, Raven Software, Beenox, Microsoft, Logitech, Discord or OpenSpy. Contains no game

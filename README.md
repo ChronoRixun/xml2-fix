@@ -1,7 +1,7 @@
-> **Beta: Remastered preview 1.12.0-beta.1** ([pre-release](https://github.com/ChronoRixun/xml2-fix/releases/tag/v1.12.0-beta.1)). Optional MSAA, selective world filtering and centered Beenox panels; off by default and turned on in `xml2-fix.ini` for now. See [preview settings](docs/remastered.md). Remastered is visual only: the preview keeps the 1.11.1 gameplay agreement and Legends Classic content identity, so it can play online with stable 1.11.1. DXVK is not included. The stable line is below.
+> **Beta: Remastered preview 1.12.0-beta.4** ([pre-release](https://github.com/ChronoRixun/xml2-fix/releases/tag/v1.12.0-beta.4)). Fixes controller prompts and Legends Classic startup on copies with rewritten import tables. Advanced Options accepts the active controller's Accept and Back buttons, and you can hide the two HUD mouse shortcuts. Remastered adds optional MSAA, selective world filtering and centered Beenox panels. Enable it in `xml2-fix.ini` (off by default). DXVK is not included. See [preview settings](docs/remastered.md).
 
 <p align="center">
-  <img src="docs/images/banner.png" alt="XML2 Fix — Xbox controllers & online play for X-Men Legends II (PC)" width="100%">
+  <img src="docs/images/banner.png" alt="XML2 Fix — Xbox controller support for X-Men Legends II (PC)" width="100%">
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 
 ---
 
-**X-Men Legends II: Rise of Apocalypse** on PC detects your controller and then leaves it completely unbound. The PC version only ships keyboard defaults, so the game sends you to *Advanced options* to assign all 42 actions by hand, for every player. And its online mode has been dead since GameSpy shut down in 2014.
+**X-Men Legends II: Rise of Apocalypse** on PC detects your controller and then leaves it completely unbound. The PC version only ships keyboard defaults, so the game sends you to *Advanced options* to assign all 42 actions by hand, for every player.
 
-**XML2 Fix** takes care of the controls and the display, shows what you're playing on Discord, lets mods live in their own folder, and runs Legends Classic's online co-op:
+**XML2 Fix** takes care of the controls and the display, shows what you're playing on Discord, lets mods live in their own folder, and supports online co-op in Legends Classic:
 
 |                       | Without the fix | With the fix |
 | --------------------- | --------------- | ------------ |
@@ -27,17 +27,17 @@
 | Local co-op           | bind every pad yourself | players 2–4 get pads 2–4 automatically |
 | Modern Xbox pads (e.g. over Bluetooth) | odd axes and trigger behaviour | one consistent layout for every pad |
 | Button prompts        | keyboard keys everywhere, pad or not ("[E] Talk") | the pad's buttons for a player on a pad, **A B X Y** in their colours ([details](#button-prompts)) |
-| Online                | GameSpy servers gone | redirected to [OpenSpy](https://openspy.net), with the right address on PCs with WSL, Hyper-V, Docker or a VPN; Legends Classic adds rooms with codes, public games and drop-in ([online](#-online)) |
+| Online                | GameSpy servers gone | Legends Classic has its own online service with rooms, codes, public games and drop-in ([online](#-online)). Retail public hosting and server browsing are unavailable. |
 | Display               | exclusive fullscreen only, switches your monitor's mode, no native resolution in the list, 60 fps | borderless or windowed at your desktop's resolution, frame rate and vsync of your choosing, [set in the game's own options](#%EF%B8%8F-display) |
 | Discord               | — | shows what you're playing on your profile: the zone, your heroes, online co-op ([details](#-discord), easy to switch off) |
 | Mods                  | copied over the game's files, hard to undo | a `mods` folder with a load order; the game's files stay untouched ([details](#-mods)) |
 | Big mods              | 40 actors per zone, then a crash | up to 127 when a mod asks for it ([details](#bigger-zones)) |
 | Setup                 | — | copy one file |
 
-**Current release: XML2 Fix 1.11.1**, paired with Legends Classic 0.6.1 (content 39 / catalogue 8 / LC49).
+**Current stable release: XML2 Fix 1.11.2**, paired with Legends Classic 0.6.1 (content 39 / catalogue 8 / LC49).
 Update XML2 Fix first, update the builder, then Rebuild and Play. 0.6.0 and beta saves load; back up SaveLC.
-Every online player needs the matching stable build (1.12.0-beta.1 Remastered players can join too). See
-[release notes](packaging/release-notes/v1.11.1.md) and [remaining limits](docs/KNOWN-ISSUES.md). Skirmish is
+For online play, use stable 1.11.2 or 1.12.0-beta.4. Both include the internet connection fix and can play together. See
+[stable release notes](https://github.com/ChronoRixun/xml2-fix/releases/tag/v1.11.2) and [remaining limits](docs/KNOWN-ISSUES.md). Skirmish is
 experimental ([notes](docs/skirmish-weekend.md)): a fixed roster per round, unlocked by campaign progress. Iceman and
 Magma skating follows the first game's rank limit.
 
@@ -46,9 +46,11 @@ Maintainers: [stable and beta release instructions](RELEASING.md).
 Online (Legends Classic, since 1.8.0): codes, public games, default-on drop-in at the host's next area and
 solo-story watchers, from the game's own Play Online screens since 1.11.0. Slow-player drops are disabled; LAG
 warnings may remain. Frozen or disconnected guests are removed by agreement while survivors continue. Host
-drop/freeze ends the joiners' session; no host migration. Co-op was tested on one PC and on two PCs at home; the
-relay, different home networks, three or four separate PCs and long sessions are not certified here.
+drop/freeze ends the joiners' session. The 1.11.2 internet fix restores direct connections and relay fallback across
+different homes. Three or four separate PCs and long sessions need wider testing.
 See [CHANGELOG.md](CHANGELOG.md) and the [player guide](https://github.com/ChronoRixun/legends-classic/blob/main/docs/ONLINE.md).
+
+**Community:** questions, bug reports and co-op partners on the [Ultimate Legends Discord](https://discord.gg/abQb3BjEkF).
 
 ## ⚡ Install
 
@@ -69,7 +71,6 @@ No settings file is needed. Without one, the fix does the following; everything 
 | Controller scan cache | lists controllers in the background and discovers XInput slots once a second | `[Input]` `CacheDeviceScan=0` |
 | Mouse in cutscenes | while a cutscene plays, the mouse no longer outlines characters or clicks to move (the keyboard and pads were already ignored there) | `[Input]` `CutsceneMouse=0` |
 | [Discord Rich Presence](#-discord) | with the Discord app running, your profile shows the zone, your heroes and the mode | `[Discord]` `Enabled=0` |
-| [OpenSpy redirect](#-online) | the game's GameSpy lookups go to OpenSpy | `[Online]` `Domain=off` |
 | [LocalIP](#-online) | the game takes the address this PC reaches the internet from as its own, not a virtual adapter's | `[Online]` `LocalIP=first` |
 | [Four rows in *Advanced options*](#%EF%B8%8F-display) | display mode, frame rate, VSync and run in background; they change nothing until you change them | `[Display]` `InGameOptions=0` |
 | Combo popup guard | a team-combo popup that could not get both heroes' heads (the game's model pools full) is hidden instead of crashing the game (XMen2.exe+0x1a6848); the combo still counts | `[Game]` `ComboPopupGuard=0` |
@@ -112,22 +113,24 @@ PromptColors=1     ; 0: every pad button as [A]-style text
 
 ## 🌐 Online
 
-> **Legends Classic:** online co-op runs from its own Play Online screens through the project's rooms (codes, public games, drop-in): [online rooms](docs/online-rooms.md), [drop-in](docs/join-in-progress.md) and the [player guide](https://github.com/ChronoRixun/legends-classic/blob/main/docs/ONLINE.md). The status below is the stock X-Men Legends II / OpenSpy path.
+[OpenSpy](https://openspy.net/), the community service that kept X-Men Legends II online after
+GameSpy closed, shut down on **10 December 2026**. Retail X-Men Legends II public hosting and the
+server list are unavailable. **For online co-op, use Legends Classic** through Ultimate Legends.
+It uses Ultimate Legends' own online service. [Online status](docs/online-status.md)
 
-> **Status:** hosting works on OpenSpy (the game registers and shows in Join Game's list; the PC version has no region step), and host-to-join co-op sessions were tested end to end. A join across two different home networks (NAT traversal) hasn't been tested yet - reports welcome. Details: [docs/online-status.md](docs/online-status.md).
+Legends Classic runs co-op from its own Play Online screens. See [online rooms](docs/online-rooms.md), [drop-in](docs/join-in-progress.md) and the [player guide](https://github.com/ChronoRixun/legends-classic/blob/main/docs/ONLINE.md).
 
-The game finds servers and other players through GameSpy, which no longer exists. [OpenSpy](https://openspy.net) runs community replacements for GameSpy's services, and the fix points the game's lookups there (`xmenlegpc.master.gamespy.com` → `xmenlegpc.master.openspy.net`, and so on).
-
-To use another server (for example one you host yourself) or to switch the redirect off, create `xml2-fix.ini` next to the DLL:
+If you run your own OpenSpy server, put its domain in `xml2-fix.ini` next to the DLL:
 
 ```ini
 [Online]
-Domain=openspy.net   ; or your server's domain, or: off
+Domain=example.org   ; replace with your own server's domain
 ```
 
-`Domain=off` is the only way to switch the redirect off: an empty `Domain=` is the default, `openspy.net` (in 1.1 it switched the redirect off). How every value is read, comments included: [Settings](#%EF%B8%8F-settings-xml2-fixini).
-
-**What OpenSpy sees.** OpenSpy is an independent community service, not part of this project. The game talks to it only from its *Play Online* menu on, and sends what it sent to GameSpy: your public IP address (as with any server), the game's name and version, and, when you host, the hosted game's details and this PC's local address in its heartbeats. Players in a game together connect to each other directly, so they see each other's addresses, as in any peer-to-peer game. The fix itself sends nothing to OpenSpy or anywhere else; it only changes where the game's lookups go.
+The Fix rewrites GameSpy names under that domain. Missing or empty `Domain` and `Domain=off`
+leave the redirect off. Remove an old `Domain=openspy.net` entry to use the new default. With a
+self-hosted server, the game sends its game version and host details
+to that server when going online. Players in a direct peer session can see each other's IP addresses.
 
 **A server of your own without DNS names** (a self-hosted OpenSpy, for example [its Docker setup](https://github.com/openspy/compose) on your own PC or LAN): give its IPv4 address instead, and every GameSpy (and OpenSpy) host name the game looks up resolves to it.
 
@@ -163,8 +166,7 @@ exchange a record of the gameplay rules each one actually installed - not what i
 layout it runs with; a mismatch, or a rule that failed to install on either side, refuses the join before anything is
 loaded. The joining player gets the game's own dialog (*Incompatible gameplay or an unverified installation...*); the
 host keeps its session and sees the reason in the lobby (in place of the advice text, for a minute) or as a short line
-in play: different gameplay settings, the fix not loaded on one PC, or another build. XML2 as it ships, without any of
-these keys, plays online exactly as before. From 1.5 the record is a fixed 108-byte digest whatever the number of
+in play: different gameplay settings, the fix not loaded on one PC, or another build. Retail XML2 keeps the game's own version when these keys are absent. From 1.5 the record is a fixed 108-byte digest whatever the number of
 rules, and a refusal names the setting that differs on both PCs. Protocol revision 4 keeps that framing and
 requires [fresh-tail campaign transfer](docs/native-fresh-tail.md); protocol 3 and older peers are refused as another
 build before native admission. The record and its rules: [docs/gameplay-agreement.md](docs/gameplay-agreement.md).
@@ -186,7 +188,7 @@ LogNetwork=1
 
 Out of the box the game runs in exclusive fullscreen, switches your monitor to the resolution in its settings (1920x1080, say, on a 2560x1440 screen), doesn't offer your screen's own resolution in *Options → Video* and caps itself at 60 fps.
 
-**In the game:** *Options → Controls → Advanced* gets four rows under *FSAA*: **Display mode** (Fullscreen / Borderless / Windowed), **Frame rate** (30 to 240, your desktop's refresh rate, Refresh, Unlimited), **VSync** (Off / On) and **Run in background** (Off / On). Left/right, Enter or a click cycle a value; *Accept* keeps it, *Back* or Esc asks before discarding, *Revert to default* puts the rows back to the stock values. A row set to its stock value (Fullscreen, 60, VSync Off, Run in background On) removes its key from `xml2-fix.ini` on *Accept*, so the game is back to its own behaviour (its own fullscreen, its own 60 fps cap) rather than the fix's version of that value. Frame rate, Run in background and, in a window, VSync take effect at once; the display mode (and VSync in fullscreen) after a restart, and the panel says so. Nothing changes until you change a row: with the rows untouched and no `[Display]` keys the game runs exactly as before, rows aside (its Video options list included - see *Resolutions*).
+**In the game:** *Options → Controls → Advanced* gets four rows under *FSAA*: **Display mode** (Fullscreen / Borderless / Windowed), **Frame rate** (30 to 240, your desktop's refresh rate, Refresh, Unlimited), **VSync** (Off / On) and **Run in background** (Off / On). Left/right, Enter or a click cycle a value. The active controller's Accept and Back buttons work like Enter and Esc. *Accept* keeps it, *Back* or Esc asks before discarding, *Revert to default* puts the rows back to the stock values. A row set to its stock value (Fullscreen, 60, VSync Off, Run in background On) removes its key from `xml2-fix.ini` on *Accept*, so the game is back to its own behaviour (its own fullscreen, its own 60 fps cap) rather than the fix's version of that value. Frame rate, Run in background and, in a window, VSync take effect at once; the display mode (and VSync in fullscreen) after a restart, and the panel says so. Nothing changes until you change a row: with the rows untouched and no `[Display]` keys the game runs exactly as before, rows aside (its Video options list included - see *Resolutions*).
 
 The rows read and write `xml2-fix.ini` next to the DLL, the same keys you can set by hand (a launcher can edit them too):
 
@@ -199,9 +201,15 @@ Topmost=0            ; borderless/windowed: 1 keeps the game above other windows
 RunInBackground=1    ; borderless/windowed: 0 pauses the game when another window has the focus, like the stock game
 FrameRate=refresh    ; a number of fps, refresh (your desktop's rate) or 0 (unlimited); leave out for the game's own 60 fps cap
 VSync=0              ; 1 or 0; leave out for the engine's own setting
+HideHudMouseButtons=0 ; 1 hides the PDA and X-Men mouse shortcuts after a restart
 InGameOptions=1      ; 0 hides the rows in Advanced Options
 ResolutionList=all   ; all: up to 64 entries in Options → Video, in every mode; game: the game's own 20; leave out for the game's own list
 ```
+
+**HUD mouse buttons.** Set `HideHudMouseButtons=1` to hide the PDA and X-Men buttons at the top of the
+screen and disable their mouse shortcuts in X-Men Legends II and Legends Classic. Esc/F1 or Start/Back
+still open those menus. Restart the game after changing the setting. Omit the key or set it to `0` to
+show the buttons. This option works with Remastered on or off and each online player can choose it independently.
 
 - **borderless**: a window without borders covering the screen, at your desktop's resolution and refresh rate. Your monitor's mode never changes, alt-tab is instant and the game keeps running behind other windows.
 - **windowed**: a normal, centred window with a caption, the size of the resolution the game is set to (or `Width` x `Height`).
@@ -225,7 +233,7 @@ fails on your PC, `Mode=borderless` runs at your desktop's resolution and refres
 
 In borderless mode with `Width`/`Height` at 0 the game starts at the desktop size every time; a resolution picked in the menu applies for that session (it is stretched to the screen). Everything the fix decides about the window, the Direct3D device and the list is written to `xml2-fix.log`.
 
-**Frame rate.** The game caps itself at 60 fps by spinning on a core at the end of every frame, whatever your monitor does. `FrameRate` switches that spin off and paces frames with a high-resolution timer instead: `FrameRate=144` for 144 fps, `FrameRate=refresh` for your desktop's refresh rate, `FrameRate=0` for no cap at all. The game's simulation clock runs on wall-clock time (measured game-clock to wall-clock ratios stay near 1), so a higher frame rate doesn't change its speed. That is a statement about speed, not a promise that every per-frame event, such as the enemy AI's decision scheduling, plays out identically at every rate. Menus, popups and conversations stay at 60 fps (or at `FrameRate` when that is lower): their animations and key repeat run on time as well, but they take a button press from one frame to the next with no debounce, so at 180 fps a d-pad's bounce or a stick resting near its threshold registers as a second press and the highlight skips items. The fix reads the same state the game's own "is a menu up" test reads and goes back to your `FrameRate` as soon as you are playing; movies and loading screens keep it too. `FrameRate` and `VSync` work in every mode, the game's own included; without them nothing about the frame timing changes.
+**Frame rate.** The game caps itself at 60 fps by spinning on a core at the end of every frame, whatever your monitor does. `FrameRate` switches that spin off and paces frames with a high-resolution timer instead: `FrameRate=144` for 144 fps, `FrameRate=refresh` for your desktop's refresh rate, `FrameRate=0` for no cap at all. The game's simulation clock runs on wall-clock time (measured game-clock to wall-clock ratios stay near 1), so a higher frame rate doesn't change its speed. Some effects still update once per frame. **Unlimited** can change motion, such as Phoenix's flight descent, and the timing of per-frame events such as enemy AI decisions. Menus, popups and conversations stay at 60 fps (or at `FrameRate` when that is lower): their animations and key repeat run on time as well, but they take a button press from one frame to the next with no debounce, so at 180 fps a d-pad's bounce or a stick resting near its threshold registers as a second press and the highlight skips items. The fix reads the same state the game's own "is a menu up" test reads and goes back to your `FrameRate` as soon as you are playing; movies and loading screens keep it too. `FrameRate` and `VSync` work in every mode, the game's own included; without them nothing about the frame timing changes.
 
 **VSync.** In `fullscreen` (and the game's own mode) `VSync=1` waits for the vertical blank and `VSync=0` never does (the engine's own default). In `borderless` and `windowed` Direct3D 8 has no usable vsync (the only one it offers runs at about 32 fps on a modern desktop), so there `VSync=1` means frames are paced at your desktop's refresh rate, never above `FrameRate`, and the desktop compositor shows them without tearing; with `FrameRate` left out the game's own 60 fps cap stays in charge.
 
@@ -626,10 +634,11 @@ The game drops a call to a function it doesn't know when the script compiles, an
 | `Width`, `Height` | `0` | force a resolution; `0`: the desktop's size (borderless) or the game's own setting |
 | `Topmost` | `0` | borderless/windowed: `1` keeps the game above other windows |
 | `RunInBackground` | `1` | borderless/windowed: `0` pauses the game while another window has the focus, like the stock game |
-| `FrameRate` | *(the game's own 60 fps cap)* | `10` to `1000` fps, `refresh` (your desktop's rate) or `0` (unlimited); menus stay at 60 |
+| `FrameRate` | *(the game's own 60 fps cap)* | `10` to `1000` fps, `refresh` (your desktop's rate) or `0` (unlimited, which can change per-frame motion). Menus stay at 60 or below. |
 | `VSync` | *(the engine's own: off)* | `1` or `0`; in a window, `1` paces frames at the desktop's refresh rate |
+| `HideHudMouseButtons` | `0` | `1` hides the PDA and X-Men mouse shortcuts after restarting. Esc/F1 and Start/Back still work. |
 | `ResolutionList` | *(the game's own list)* | `all`: up to 64 sizes in *Options → Video*, in every mode; `game`: the game's 20, never overflowing |
-| `InGameOptions` | `1` | `0` hides the four rows in *Options → Controls → Advanced* |
+| `InGameOptions` | `1` | `0` hides the four display rows in *Options → Controls → Advanced*. The active pad's Accept and Back buttons work either way. |
 
 **[Input]** ([details](#button-prompts))
 
@@ -645,7 +654,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 
 | Key | Default | Meaning |
 | --- | ------- | ------- |
-| `Domain` | `openspy.net` | GameSpy lookups go to the same host under this domain; `off`: no redirect |
+| `Domain` | *(off)* | Set your self-hosted OpenSpy domain to redirect GameSpy lookups. Unset, empty, or `off` disables the redirect. |
 | `Server` | *(none)* | an IPv4 address every GameSpy and OpenSpy host name resolves to (a self-hosted OpenSpy); wins over `Domain` |
 | `LocalIP` | `auto` | `auto`: the address Windows reaches the internet from goes first; `first`: Windows' order, as without the fix; or one of this PC's addresses |
 | `TickRate` | *(the game's own, 30)* | `60`: online sessions run at 60 frames a second like single-player (the game's speed is unchanged); `30`: the game's own rate, the fallback for a slow PC. Online it is gameplay-agreement rule 29, so every player needs the same value ([details](docs/online-tick-rate.md)) |
@@ -821,6 +830,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 
 | Key | Default | Meaning |
 | --- | ------- | ------- |
+| `HookSingleThunkImports` | `1` | Supports executables whose rewritten import tables no longer include import names. Use `0` to restore name-table-only lookup after restart. On those executables this may disable controller, mod and network hooks or prevent Legends Classic from starting. |
 | `LogNetwork` | `0` | `1`: `xml2-fix.log` lists every connection and query the game makes |
 | `LogFiles` | `0` | `1`: `xml2-fix.log` lists every file the game opens |
 | `LoadLibraryTrace` | `0` | `1`: `xml2-fix.log` lists every DLL the game and its engine libraries load (requested name, result or error, calling module) and the engine's plugin-folder searches, for a start-up "Library ... could not be loaded" report |
@@ -833,7 +843,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 
 - **The fix makes no network connections of its own:** no telemetry, no update check, no account.
 - **Discord** (on by default): the presence goes to the Discord app on your own PC through its local pipe, and Discord shows it to whoever it shows your activity to. It holds the zone, your heroes and their levels, the mode and the number of players online; no player names, no PC, network or account details. `[Discord] Enabled=0` switches it off; `ShowZone=0` and `ShowParty=0` share less. [Details](#-discord).
-- **Online** (on by default, used only from the game's *Play Online* menu on): the game's GameSpy traffic goes to OpenSpy, an independent service ([what it sees](#-online)). `[Online] Domain=off` switches the redirect off.
+- **Retail online** uses a self-hosted OpenSpy server only if you configure `[Online] Domain` or `Server`. Legends Classic uses Ultimate Legends' online service. [Online settings](#-online)
 - **`xml2-fix.log`** stays on your PC. It can hold this PC's name and local network addresses (once you open *Play Online*) and folder paths: look it over before posting it publicly.
 - **The test pipe** (`[Test] InputPipe`, off by default): while it is on, any program running as you on this PC can press keys in the game and save screenshots through it.
 
@@ -854,7 +864,7 @@ The game drops a call to a function it doesn't know when the script compiles, an
 
 1. **Presents every Xbox-compatible pad as a Logitech Dual Action** (`046D:C216`), a classic pad from the game's era with digital triggers and the right stick on Z / Rz. It builds that pad's DirectInput state from XInput, in the Dual Action's exact layout (buttons, hat, both sticks, respecting the game's own axis ranges). The game reads pads through two separate DirectInput versions, and both see the same pad. XInput itself is loaded on a thread of the fix's own as the game starts: its first call finds the controllers through Windows' device broker and can take seconds, which on the game's thread froze the start-up long enough for Windows to call the game "not responding". Until it has answered, the pad reads as idle (the logos and the first menu don't wait for it).
 2. **Adds the layout above to the game's bindings.** It patches it into the game's built-in defaults in memory, so first runs and *Revert to defaults* include it, and adds it once to settings you already have.
-3. **Redirects GameSpy host lookups to OpenSpy,** through the game's `gethostbyname`. The same hook answers the game's lookup of the PC's own name (how it picks its LocalIP, and the local addresses its GameSpy code reports) with the default route's address first ([Online](#-online)).
+3. **Supports a self-hosted OpenSpy server**, through the game's `gethostbyname` when configured. The same hook answers the game's lookup of the PC's own name (how it picks its LocalIP, and the local addresses its GameSpy code reports) with the default route's address first ([Online](#-online)).
 4. **Runs the game in a window when asked to** ([Display](#%EF%B8%8F-display)). The engine (Alchemy) creates its Direct3D 8 device fullscreen at the registry resolution; the fix hooks `IDirect3D8::CreateDevice` and `IDirect3DDevice8::Reset` to make the device windowed, places the engine's window itself (its `CreateWindowExA`, `SetWindowLongA`, `SetWindowPos` and `MoveWindow` calls), answers the game's read of its resolution setting with the desktop size so the HUD and aspect ratio match, and completes the Direct3D mode list the Video options are built from.
 5. **Paces frames when asked to** ([Display](#%EF%B8%8F-display)). With `FrameRate` set, the 1/60 s constant the game's frame function writes is patched to 0 (after checking the bytes are the retail build's), which ends its busy-wait at once, and frames are paced in the fix's `IDirect3DDevice8::Present` hook with a high-resolution waitable timer and a short spin. Each frame the hook also reads the fields behind the game's own check for a menu, popup or conversation on screen (the menu manager's, the popup manager's and the conversation system's, the bytes of all three checked first) and paces at 60 while one is up. `VSync` is set in the same `CreateDevice`/`Reset` rewrite as the window mode.
 6. **Puts those settings in the game's own options panel.** *Advanced Options* is hand-drawn Direct3D UI (Beenox's `BXIG` widgets), not a menu file, so the fix builds its rows with the game's own option-cycler class, exactly as the game builds its *FSAA* row, from a function it puts in place of the panel builder's final call; three more call-site replacements in the panel's close function persist Accept, Cancel and Revert. The engine draws, animates and navigates the rows; the fix only answers their callbacks. Every call site's bytes are checked first, so on any other build the panel is left as it is.
@@ -871,8 +881,8 @@ flowchart LR
     game["XMen2.exe"] -- "Which controller is this?<br/>What's pressed?" --> fix
     fix -- "A Logitech Dual Action (046D:C216)<br/>in its exact input layout" --> game
     fix -. "everything else, unchanged" .-> di["Windows DirectInput"]
-    game -- "xmenlegpc.master.gamespy.com?" --> fix
-    fix -- "xmenlegpc.master.openspy.net" --> dns["🌐 OpenSpy"]
+    game -- "GameSpy lookup" --> fix
+    fix -. "if configured" .-> dns["Self-hosted OpenSpy server"]
 ```
 
 It doesn't touch the game's files or saves, and it doesn't need an installer.
@@ -902,7 +912,7 @@ That builds the fix without online rooms and drop-in (they need GameNetworkingSo
 the first command at them with `-DXML2_FIX_GNS_ROOT`, keeping the package under the checkout (or passing
 `-DXML2_FIX_TRIM_PREFIX`) so that no local build path ends up in `dinput.dll`.
 
-The output is `build\bin\Release\dinput.dll`. `xml2_test.exe` loads it the way the game does, then reads a connected controller through both of the game's DirectInput paths and checks the OpenSpy redirect; with no controller connected it still checks both paths on two virtual pads, driven through the test pipe. Release builds are produced by [GitHub Actions](.github/workflows/build.yml) from tagged source.
+The output is `build\bin\Release\dinput.dll`. `xml2_test.exe` loads it the way the game does, then reads a connected controller through both of the game's DirectInput paths and checks local redirect behavior; with no controller connected it still checks both paths on two virtual pads, driven through the test pipe. Release builds are produced by [GitHub Actions](.github/workflows/build.yml) from tagged source.
 
 Also by the same author: [MUA Controller Fix](https://github.com/ChronoRixun/mua-controller-fix), for Marvel: Ultimate Alliance 1 & 2 (2016 PC).
 
@@ -910,7 +920,7 @@ Also by the same author: [MUA Controller Fix](https://github.com/ChronoRixun/mua
 
 [MIT](LICENSE). Use it, share it, build on it.
 
-**Credits.** [OpenSpy](https://openspy.net) runs the community replacements for GameSpy's services that the online redirect points at. The banner and the Discord pictures are the project's own art, under the same licence (fonts: Anton and Barlow Semi Condensed, SIL Open Font License).
+**Credits.** Thanks to [OpenSpy](https://openspy.net/) for keeping retail X-Men Legends II online after GameSpy closed. The banner and the Discord pictures are the project's own art, under the same licence (fonts: Anton and Barlow Semi Condensed, SIL Open Font License).
 
 **Not affiliated, trademarks, your own copy.** XML2 Fix is an unofficial, non-commercial fan fix. It is not affiliated with, endorsed, sponsored or approved by Activision, Marvel, Disney, Raven Software, Beenox, Microsoft, Logitech, Discord or OpenSpy. Marvel, X-Men, X-Men Legends and all related character names are trademarks of Marvel. Activision is a trademark of Activision Publishing, Inc. Xbox is a trademark of the Microsoft group of companies. Discord is a trademark of Discord Inc. All other trademarks belong to their respective owners; the names are used only to say which game this fix works with.
 

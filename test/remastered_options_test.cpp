@@ -138,6 +138,23 @@ int main(int argc,char** argv) {
         observed.observation_revision++; // reopening initializes from the latest snapshot
         open();assert(items[0x4e]!=label && labels[items[0x4e]]=="MSAA: unavailable");
         assert(writes>closed_writes);
+
+        using namespace options_menu_rules;
+        assert(labels.at(items.at(frame_rate_warning_item_id)).empty());
+        display_options.frame_rate = *frame_rate_rules::parse_frame_rate("0");
+        open();
+        auto* warning = items.at(frame_rate_warning_item_id);
+        auto* status = items.at(status_item_id);
+        assert(labels.at(warning) == "Unlimited changes motion" && labels.at(warning).size() <= status_max_chars);
+
+        selection(items.at(item_id(row::mode)), nullptr, 1);
+        options_menu::update_status(options_menu::current_panel());
+        assert(labels.at(warning) == "Unlimited changes motion" && labels.at(status) == "Restart for the new mode");
+
+        const auto default_rate = default_selection(options_menu::current.shown)[static_cast<std::size_t>(row::frame_rate)];
+        selection(items.at(item_id(row::frame_rate)), nullptr, default_rate);
+        options_menu::update_status(options_menu::current_panel());
+        assert(labels.at(warning).empty() && labels.at(status) == "Restart for the new mode");
     }
     std::cout<<"PASS options "<<mode<<": label/pending/close/reopen/return/navigation/UI-thread\n";
     VirtualFree(memory,0,MEM_RELEASE);

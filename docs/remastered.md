@@ -1,4 +1,4 @@
-Remastered rendering preview (XML2 Fix 1.12.0-beta.1)
+Remastered rendering preview (XML2 Fix 1.12.0 beta)
 ==========================
 
 Private settings take effect on process restart:
@@ -21,6 +21,10 @@ Enabled, CenteredHud and AnisotropyOnPointArt accept exact 0/1. Anisotropy accep
 component and log the key. Missing Enabled disables the profile. Missing AF,
 POINT-art and CenteredHud settings are OFF. Zero MSAA means saved native FSAA.
 No profile setting writes the INI or registry.
+
+`[Display] HideHudMouseButtons=1` is available from 1.12.0-beta.3. It hides the PDA and
+X-Men buttons and disables their mouse targets after a restart. It works with any Remastered
+setting, or with the profile disabled.
 
 Beenox Advanced Options
 -----------------------
@@ -145,13 +149,14 @@ Offline tests do not certify visual fit, physical mouse/DPI behavior, real loss,
 wrapper quality or complete game ownership. Follow the task report's live matrix
 before promotion.
 
-Stable 1.11.1 integration
--------------------------
+Integration in the 1.12.0 beta series
+------------------------------------
 
-The profile remains opt-in on the stable 1.11.1 online line (rebased from 1.11.0). Its master switch is OFF
+The profile is opt-in. Its master switch is OFF
 when absent; AF, POINT-art AF, centering and tracing also default OFF. With the
-master enabled, the existing MSAA request default is 4 samples. The DLL release base is 1.12.0; the intended package is 1.12.0-beta.1.
-The released gameplay-agreement and LC content identities are unchanged.
+master enabled, the existing MSAA request default is 4 samples. Beta.1 used the 1.11.1 gameplay
+agreement. Beta.2 and later include the 1.11.2 internet connection fix and can play with stable 1.11.2.
+The Legends Classic 0.6.1 content identity is unchanged.
 
 The online screens retain their own drawing and 512x384 input mapping. The
 Beenox correction changes only its native panel adapters; the online and font

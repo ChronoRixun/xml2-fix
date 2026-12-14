@@ -6,6 +6,10 @@ the built DLL. `dinput.dll` keeps numeric VERSIONINFO, including its string fiel
 the authority for beta/rc identity**. `scripts/check_release_dll.py --version 1.8.0-beta.1` checks
 the DLL against the numeric base `1.8.0`.
 
+The separate `Xml2FixReleaseVersion` resource identifies the build for launcher feature checks on manual
+installs. Set `XML2_FIX_RELEASE_VERSION` in `CMakeLists.txt` to the full candidate or stable version
+before building. `ProductVersion`, `FileVersion` and the launcher manifest retain their existing formats.
+
 The tag workflow reads `packaging/release-notes/vX.Y.Z.md`. Beta and rc notes start with
 `Beta - test build`; that base notes file is required for prereleases. Stable releases retain
 the generated-notes fallback when no notes file exists. Beta and rc releases pass

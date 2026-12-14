@@ -14,6 +14,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <array>
 #include <vector>
 #include "linked_frame_rate_core.hpp"
 
@@ -604,6 +605,42 @@ namespace online_room_core
 		std::snprintf(out, sizeof(out), "%u.%u.%u.%u", host_order >> 24, (host_order >> 16) & 255, (host_order >> 8) & 255, host_order & 255);
 		return out;
 	}
+
+	// ---- the internet-connection fix's signal marker (XML2 Fix 1.11.2 / 1.12.0-beta.2) ----
+	// Every GNS signal this build sends through the broker ENDS with these eight bytes: protobuf field 4242,
+	// length-delimited, holding "LCI2". GNS's signal is a protobuf message, so an older build's GNS skips the field as
+	// unknown, takes the signal and answers as before - and its answer carries no trailer, so this PC names the problem
+	// ("everyone must update XML2 Fix") instead of timing out. (Builds without the GameNetworkingSockets ICE fix,
+	// gns-ice-coturn-fixes.patch, cannot reach a fixed PC over the internet; a mixed pair that did connect would lose
+	// its relay after 5 minutes.) GNS's own messages use field numbers far below 4242, so the trailer is never GNS data.
+	inline constexpr std::array<std::uint8_t, 8> ice_signal_marker{0x92, 0x89, 0x02, 0x04, 'L', 'C', 'I', '2'};
+	inline constexpr std::size_t max_gns_signal = 8192 - ice_signal_marker.size(); // the broker relays at most 8192 bytes
+	enum class signal_origin { fixed, older, malformed };
+	// What a received signal is; for a fixed one, payload/payload_size are GNS's own signal (the trailer stripped).
+	inline signal_origin classify_signal(const std::uint8_t* data, std::size_t size, const std::uint8_t*& payload, std::size_t& payload_size)
+	{
+		payload = nullptr; payload_size = 0;
+		if (!data || !size) return signal_origin::malformed;
+		const auto n = ice_signal_marker.size();
+		if (size >= n && std::equal(ice_signal_marker.begin(), ice_signal_marker.end(), data + size - n))
+		{
+			if (size == n) return signal_origin::malformed;
+			payload = data; payload_size = size - n;
+			return signal_origin::fixed;
+		}
+		return signal_origin::older;
+	}
+	// The bytes this build sends for GNS's signal (empty when it does not fit the broker's limit).
+	inline std::vector<std::uint8_t> mark_signal(const void* data, std::size_t size)
+	{
+		if (!data || !size || size > max_gns_signal) return {};
+		std::vector<std::uint8_t> out(static_cast<const std::uint8_t*>(data), static_cast<const std::uint8_t*>(data) + size);
+		out.insert(out.end(), ice_signal_marker.begin(), ice_signal_marker.end());
+		return out;
+	}
+	// The message a fixed PC shows when the host (or the member it is joining) runs an older build.
+	inline constexpr const char* older_fix_message =
+		"The host uses an older XML2 Fix without the internet connection fix. Everyone must update XML2 Fix to play online.";
 
 	class token_bucket
 	{
