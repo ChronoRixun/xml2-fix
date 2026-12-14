@@ -1,12 +1,49 @@
 # Changelog
 
+## 1.12.0-beta.4 - 2026-12-13
+
+- OpenSpy, the community server that kept X-Men Legends II online after GameSpy closed, shut down
+  on 10 December 2026. Retail public hosting and the server list are unavailable. For online
+  co-op, use Legends Classic, which has its own online service through Ultimate Legends. The
+  retail redirect is off by default. Self-hosted OpenSpy servers can still be set with
+  `[Online] Domain`. [OpenSpy announcement](https://openspy.net/)
+- Fixed controller support and Legends Classic startup on game executables whose import tables
+  were rewritten, for example after removing disc copy protection. The Fix previously missed
+  the game's controller setup, so the prompts named the wrong face buttons. Legends Classic also
+  refused to start because part of its online setup did not install. Thanks to trailrig for the
+  report and root cause (issue #8).
+- In **Options → Controls → Advanced**, the active controller's A and B buttons (Accept and Back
+  by default) work like Enter and Esc. Pad input keeps the controller prompts on screen.
+- Advanced Options warns that **Unlimited** frame rate can change motion that the game updates
+  once per frame, such as Phoenix's flight descent.
+
+## 1.12.0-beta.3 - 2026-11-28
+
+- Added `[Display] HideHudMouseButtons=1` in XML2 and Legends Classic. It hides the PDA and X-Men
+  buttons and disables their mouse shortcuts after a restart. Esc/F1 or Start/Back still open both
+  menus. The option is off by default, and each online player can choose it independently.
+  Thanks to OmegaMagnusDA for the suggestion. [Issue #37](https://github.com/ChronoRixun/xml2-fix/issues/37)
+
+## 1.12.0-beta.2 - 2026-11-21 (Remastered preview + the 1.11.2 internet fix)
+
+- **Online play across the internet works.** At the Multiplayer Beta Weekend no two players in
+  different homes could connect ("took too long to connect"). The networking library XML2 Fix uses
+  never learned a player's public address from our connection server, so direct connections were
+  never tried; one VPN or Tailscale address on either PC made the server refuse the relay entirely;
+  and a relayed game would have dropped after five minutes. All three are fixed: players now connect
+  directly when their routers allow it and through the relay when they don't, and relayed games stay up.
+- **Everyone must update.** A PC with this fix and a PC without it cannot play together online. This
+  build tells you so ("Everyone must update XML2 Fix") instead of timing out when the host runs an
+  older XML2 Fix, and refuses an older PC by name if a link does come up. Nothing changes for local
+  co-op, saves or gameplay.
+
 ## 1.12.0-beta.1 - 2026-11-18 (pre-release, Remastered preview)
 
 Optional MSAA, selective world-texture anisotropy and centered Beenox panels,
 all behind an OFF-by-default Remastered switch, set in `xml2-fix.ini` for now. See
 [beta notes](packaging/release-notes/v1.12.0.md) and [settings](docs/remastered.md). Built on 1.11.1;
-its gameplay agreement and LC 0.6.1 content identity are unchanged, so beta players (Remastered on or off)
-and stable 1.11.1 players can host and join each other. DXVK is not included.
+its gameplay agreement and LC 0.6.1 content identity are unchanged, so beta.1 players (Remastered on or off)
+and stable 1.11.1 players could host and join each other. DXVK is not included.
 
 ## 1.11.1 - 2026-11-18
 

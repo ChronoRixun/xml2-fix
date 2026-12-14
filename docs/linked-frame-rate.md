@@ -96,6 +96,5 @@ patch storage. `xml2_online_broker_test --roster-offline` drives production
 room/admission ordering with fake transport. Agreement and menu fixtures
 also map an owned retail executable read-only; they never launch the game.
 
-Default CI DNS checks are unchanged. `XML2_FIX_TEST_OFFLINE=1` explicitly
-skips and identifies two external OpenSpy DNS assertions, their log assertion,
-and the pipe child's external `.invalid` DNS assertion. Report that gap for an offline run.
+The default native suite checks GameSpy redirect behavior with a stub resolver and a
+loopback address. `XML2_FIX_TEST_OFFLINE=1` remains compatible and runs the same checks.

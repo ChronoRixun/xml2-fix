@@ -61,6 +61,7 @@
 #include "objective_text.hpp"
 #include "discord_presence.hpp"
 #include "display.hpp"
+#include "hud_mouse_buttons_patch.hpp"
 #include "remastered_ui.hpp"
 #include "no_activate.hpp"
 #include "forced_teams.hpp"
@@ -149,12 +150,14 @@
 #include "x1_leader.hpp"
 #include "xtract.hpp"
 #include "xp_curve.hpp"
+#include "options_menu.hpp"
 
 #define DIRECTINPUT_VERSION 0x0800
 #include <Windows.h>
 #include <dinput.h>
 
 #include <cstring>
+#include <cwchar>
 #include <string>
 
 namespace
@@ -260,9 +263,49 @@ namespace
 		return ini::text(L"Online", key).value_or("");
 	}
 
+	void install_hud_mouse_buttons(HMODULE game)
+	{
+		const auto setting = ini::text(L"Display", L"HideHudMouseButtons");
+		const auto base = reinterpret_cast<std::uintptr_t>(game);
+		if (setting == "1" && base != hud_mouse_buttons::retail_base)
+		{
+			logger::write("HUD mouse buttons: skipped (unsupported image base)");
+			return;
+		}
+
+		using hud_mouse_buttons::status;
+		const auto patch = hud_mouse_buttons::apply(static_cast<patch_transaction::address>(base), setting);
+		if (patch.state == status::installed)
+			logger::write("HUD mouse buttons: installed (both draws and both mouse targets hidden)");
+		else if (patch.state == status::unsafe)
+		{
+			logger::write("HUD mouse buttons: %s; refusing startup", patch.reason.c_str());
+			TerminateProcess(GetCurrentProcess(), 1);
+		}
+		else if (patch.state != status::disabled)
+			logger::write("HUD mouse buttons: skipped (%s)", patch.reason.c_str());
+	}
+
 	void install()
 	{
-		logger::write("XML2 Fix " FIX_VERSION);
+		logger::write("XML2 Fix " FIX_RELEASE_VERSION);
+		iat_hook::configure(ini::flag(L"Debug", L"HookSingleThunkImports", true),
+			[](HMODULE module, iat_hook::table_form form, bool enabled)
+			{
+				wchar_t path[MAX_PATH]{};
+				const auto length = GetModuleFileNameW(module, path, MAX_PATH);
+				const wchar_t* file = L"<mapped image>";
+				if (length && length < MAX_PATH)
+				{
+					const auto* slash = std::wcsrchr(path, L'\\');
+					file = slash ? slash + 1 : path;
+				}
+				const char* single = enabled ? "single-thunk, matched by address" : "single-thunk, address matching disabled";
+				logger::write_once("import-form:" + std::to_string(reinterpret_cast<std::uintptr_t>(module)),
+				                   "imports: %ls: %s%s", file,
+				                   form == iat_hook::table_form::name_table ? "name table" : single,
+				                   form == iat_hook::table_form::mixed ? " (also name table)" : "");
+			});
 		gamepad_fix::use_profile(pad_profile::logitech_dual_action);
 		// A valid value reads the same with either fallback; an absent, empty or invalid one does not.
 		const bool scan_value = ini::flag(L"Input", L"CacheDeviceScan", true);
@@ -302,8 +345,9 @@ namespace
 			iat_hook::hook(game, "KERNEL32.dll", "GetProcAddress", 0, reinterpret_cast<void*>(&game_get_proc_address)));
 		if (!real_get_proc_address)
 		{
-			logger::write("the game doesn't import GetProcAddress - its own DirectInput 8 stays unfixed");
+			logger::write("GetProcAddress hook unavailable - the game's own DirectInput 8 stays unfixed");
 		}
+		else logger::write("GetProcAddress hooked - the game's own DirectInput 8 can use the pad fix");
 
 		// [Online] LocalIP: which of this PC's addresses the game takes for its own (its LocalIP, its game
 		// socket's and its heartbeats' first address) - it resolves its own host name, from the Play Online
@@ -738,6 +782,8 @@ namespace
 		pool_counters::install(game); // D0 has no image writes; D1 is explicit [Test] only
 		test_mode::install(game);
 		test_input::install(); // first: its screenshots need the display fix's device hook
+		install_hud_mouse_buttons(game);
+		options_menu::install_pad_bridge(game);
 		display::install(game);
         remastered_ui::install(game);
 		// [Game] WindowTitle: after the display fix, whose CreateWindowExA hook (borderless / windowed) it then

@@ -92,7 +92,7 @@ namespace openspy_redirect
 		const bool redirecting = chosen.how != online_rules::plan::mode::off;
 		if (!redirecting)
 		{
-			logger::write("online: redirect turned off in xml2-fix.ini");
+			logger::write("%s", online_rules::redirect_off_message);
 		}
 
 		if (!redirecting && local_choice.how == local_ip_rules::choice::mode::first)
@@ -103,8 +103,8 @@ namespace openspy_redirect
 
 		active = chosen;
 		local = local_choice;
-		// Runs while the game is still loading, before any lookups. With LocalIP=first the hook only
-		// logs the game's own address list.
+		// Runs while the game is still loading, before any lookups. LocalIP still applies
+		// to the game's own address list when the GameSpy redirect is off.
 		real_gethostbyname = reinterpret_cast<gethostbyname_t>(
 			iat_hook::hook(module, "WS2_32.dll", "gethostbyname", gethostbyname_ordinal, reinterpret_cast<void*>(&redirected_gethostbyname)));
 		if (!real_gethostbyname)
